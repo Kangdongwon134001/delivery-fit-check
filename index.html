@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#263b8c">
+  <meta name="description" content="가구 상품의 포장 치수와 배송지 실측값을 대조해 기사 배정 전에 확인할 주문을 골라냅니다.">
+  <title>반입체크 | 가구 배송 출고 전 점검</title>
+  <style>:root {
+  color-scheme: light;
+  font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  color: #172238;
+  background: #f2f4f8;
+  --ink: #172238;
+  --muted: #495a73;
+  --line: #d9e1ed;
+  --surface: #fff;
+  --primary: #314b9e;
+  --primary-dark: #233b83;
+  --blue-bg: #edf2ff;
+  --amber: #775017;
+  --amber-bg: #fbf0dd;
+  --red: #8d3730;
+  --red-bg: #faece9;
+  --green: #245f4b;
+  --green-bg: #e9f4ee;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font-size: 14px; line-height: 1.58; }
+a { color: inherit; }
+button, input, select { color: inherit; font: inherit; }
+button:not(:disabled) { cursor: pointer; }
+:focus-visible { outline: 3px solid #476ae0; outline-offset: 3px; }
+h1, h2, h3, p, dl { margin: 0; }
+input:not([type="checkbox"]), select { display: block; width: 100%; min-width: 0; min-height: 43px; padding: 8px 10px; background: #fff; border: 1px solid #9aaac1; border-radius: 7px; font-weight: 400; }
+input[readonly] { background: #f9fafc; }
+input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); }
+.wrap { width: min(1192px, calc(100% - 60px)); margin-inline: auto; }
+.skip { position: absolute; padding: 9px; left: 12px; top: 12px; transform: translateY(-200%); }
+.skip:focus { z-index: 10; transform: none; background: #fff; }
+.top { background: #fcfdff; border-bottom: 1px solid var(--line); }
+.top-inner { min-height: 60px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: #223563; font-size: 20px; font-weight: 700; letter-spacing: -.06em; text-decoration: none; }
+.mark { width: 32px; height: 32px; background: #314b9e; border-radius: 7px; display: grid; place-items: center; }
+.mark::before { content: ""; width: 15px; height: 17px; border: 1.5px solid #f3f6ff; border-bottom: 0; box-shadow: inset -4px 0 #a4b9f0; }
+.top-label, .section-label { color: #43567f; font-size: 12px; font-weight: 700; }
+.page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; padding-block: 28px 23px; }
+.page-head h1 { margin-block: 3px 5px; font-size: clamp(29px, 4.4vw, 45px); line-height: 1.16; letter-spacing: -.073em; }
+.page-head p:not(.section-label), .panel-head p:not(.section-label), .dialog-head p { color: var(--muted); font-size: 13px; letter-spacing: -.024em; }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.actions > * { max-width: 100%; }
+button.primary, button.secondary, .button, .quiet { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 7px; padding: 8px 13px; font-size: 13px; font-weight: 700; text-decoration: none; }
+.primary { background: var(--primary); color: white; }
+.primary:hover { background: var(--primary-dark); }
+.secondary { border-color: #aebbd4 !important; background: #fff; color: var(--primary-dark); }
+.secondary:hover { background: var(--blue-bg); }
+.quiet { color: var(--primary-dark); background: transparent; }
+.quiet:hover { background: var(--blue-bg); }
+.primary:disabled, .secondary:disabled { opacity: .55; cursor: not-allowed; }
+.overview { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 8px; margin-bottom: 15px; }
+.stat { min-width: 0; min-height: 75px; cursor: pointer; text-align: left; display: grid; align-content: center; gap: 2px; border: 1px solid var(--line); background: white; border-radius: 9px; padding: 10px 13px; }
+.stat:hover { border-color: #9baacf; }
+.stat[aria-pressed="true"] { border-color: #5870b7; background: var(--blue-bg); }
+.stat span { color: var(--muted); font-size: 12px; font-weight: 700; }
+.stat strong { font-size: 21px; letter-spacing: -.04em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.workspace, .customer-workspace { display: grid; grid-template-columns: minmax(280px, .83fr) minmax(0,1.25fr); gap: 14px; align-items: start; }
+.customer-workspace { grid-template-columns: minmax(0,1.3fr) minmax(0,.8fr); margin-bottom: 26px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 16px 17px 12px; }
+.panel-head h2, .dialog-head h2 { color: var(--ink); font-size: 19px; line-height: 1.25; letter-spacing: -.055em; overflow-wrap: anywhere; }
+.panel-head p:not(.section-label) { margin-top: 4px; }
+.list-head .quiet { min-height: 35px; padding: 5px 7px; }
+#order-list { border-top: 1px solid var(--line); }
+.order-row { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0,1fr) max-content; gap: 8px; align-items: center; text-align: left; background: white; border: 0; padding: 12px 16px; }
+.order-row + .order-row { border-top: 1px solid var(--line); }
+.order-row:last-child { border-radius: 0 0 12px 12px; }
+.order-row:hover { background: #f6f8fe; }
+.order-row[aria-pressed="true"] { background: var(--blue-bg); box-shadow: inset 3px 0 var(--primary); }
+.order-row strong { display: block; font-size: 14px; line-height: 1.4; }
+.order-row small { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+.badge { display: inline-flex; width: fit-content; max-width: 100%; align-items: center; border-radius: 5px; padding: 4px 7px; font-size: 11px; line-height: 1.4; font-weight: 700; background: #edf0f6; color: #3d4d67; white-space: nowrap; }
+.badge[data-tone="amber"] { background: var(--amber-bg); color: var(--amber); }
+.badge[data-tone="red"] { background: var(--red-bg); color: var(--red); }
+.badge[data-tone="blue"] { background: var(--blue-bg); color: var(--primary-dark); }
+.badge[data-tone="green"] { background: var(--green-bg); color: var(--green); }
+.detail { min-height: 340px; }
+.detail .panel-head { border-bottom: 1px solid var(--line); }
+#detail-code:not(:empty) { margin-bottom: 2px; }
+#detail-body { padding: 12px 17px 6px; }
+.empty { color: var(--muted); padding: 14px 16px; font-size: 13px; }
+#detail-body .empty { padding: 6px 0 8px; }
+.attention { padding: 10px 11px; margin-bottom: 10px; border-radius: 7px; background: var(--blue-bg); color: #243a75; font-size: 13px; font-weight: 700; }
+.attention[data-tone="amber"] { background: var(--amber-bg); color: var(--amber); }
+.attention[data-tone="red"] { background: var(--red-bg); color: var(--red); }
+.attention[data-tone="green"] { background: var(--green-bg); color: var(--green); }
+.check-list { list-style: none; margin: 0; padding: 0; }
+.check-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.check-list li p { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.check-list li strong { display: block; font-size: 13px; }
+.detail-actions { padding: 6px 17px; }
+.footnote, .foot { color: var(--muted); font-size: 11px; line-height: 1.55; }
+.detail > .footnote { margin: 1px 17px 13px; }
+.foot { padding-block: 13px 22px; }
+.customer-form, .customer-help { padding: 16px; }
+.customer-form { display: grid; gap: 14px; }
+.customer-form .panel-head, .customer-help .panel-head { padding: 0 0 3px; }
+label { display: grid; gap: 4px; font-size: 13px; font-weight: 700; }
+.measure-segments { display: grid; gap: 8px; }
+fieldset { margin: 0; min-width: 0; padding: 7px 10px 10px; border: 1px solid var(--line); border-radius: 8px; }
+legend { padding-inline: 3px; font-size: 13px; font-weight: 700; }
+fieldset p { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+.fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.fields.three { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.customer-help .footnote { margin-top: 12px; }
+.customer-help button { margin-top: 8px; }
+.customer-help #customer-reply { margin-top: 12px; }
+dialog { width: min(490px,calc(100% - 28px)); max-height: calc(100dvh - 28px); background: white; color: var(--ink); border: 1px solid #c4cee2; border-radius: 12px; padding: 16px; box-shadow: 0 16px 45px #17223825; }
+dialog::backdrop { background: #15244378; }
+.dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.dialog-head .quiet { min-height: 33px; padding: 3px 7px; }
+.dialog-head p { margin-top: 3px; }
+.dialog-form { display: grid; gap: 11px; padding-top: 12px; }
+.dialog-form button { justify-self: start; }
+.catalog-list > div { padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.catalog-list > div p { color: var(--muted); font-size: 11px; }
+.check { display: flex; align-items: center; gap: 8px; }
+.notice { padding: 8px 10px; border: 1px solid #c3d1f3; border-radius: 7px; background: var(--blue-bg); color: #243a75; font-size: 13px; overflow-wrap: anywhere; }
+.notice[data-tone="warn"] { background: var(--amber-bg); color: var(--amber); border-color: #e8d2a9; }
+.global-notice { margin-bottom: 18px; }
+@media (max-width: 780px) {
+  .wrap { width: calc(100% - 30px); }
+  .workspace, .customer-workspace { grid-template-columns: minmax(0,1fr); }
+  .page-head { align-items: flex-start; padding-block: 21px 16px; }
+}
+@media (max-width: 495px) {
+  .top-inner { min-height: 51px; }
+  .page-head { display: grid; gap: 10px; }
+  .overview { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+  .stat { min-height: 63px; padding: 7px 9px; }
+  .panel-head, #detail-body { padding-inline: 12px; }
+  .order-row { padding-inline: 12px; }
+  .detail-actions { padding-inline: 12px; }
+  .detail > .footnote { margin-inline: 12px; }
+  .customer-form, .customer-help { padding: 12px; }
+  .check-list li p { font-size: 11px; }
+}
+</style>
+</head>
+<body>
+  <a class="skip" href="#main">본문으로 건너뛰기</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="#" aria-label="반입체크 판매점 화면"><span class="mark" aria-hidden="true"></span>반입체크</a>
+      <span class="top-label" id="role-label">판매점 작업대</span>
+    </div>
+  </header>
+  <main class="wrap" id="main">
+    <section id="seller" aria-labelledby="seller-title">
+      <header class="page-head">
+        <div>
+          <p class="section-label">가구 출고 관리</p>
+          <h1 id="seller-title">배송 전 반입 점검</h1>
+          <p>포장 치수와 고객이 잰 통로를 비교해, 기사 배정 전에 확인할 주문을 골라냅니다.</p>
+        </div>
+        <div class="actions">
+          <button class="secondary" id="open-catalog" type="button">제품 관리</button>
+          <button class="primary" id="open-order" type="button">새 주문</button>
+        </div>
+      </header>
+      <div class="overview" id="overview" role="group" aria-label="주문 상태 필터"></div>
+      <div class="workspace">
+        <section class="panel orders" aria-labelledby="orders-heading">
+          <div class="panel-head list-head">
+            <div><h2 id="orders-heading">주문 목록</h2><p id="order-count"></p></div>
+            <button class="quiet" id="show-import" type="button">답변 링크 가져오기</button>
+          </div>
+          <div id="order-list"></div>
+        </section>
+        <section class="panel detail" aria-labelledby="detail-title">
+          <div class="panel-head">
+            <div><p class="section-label" id="detail-code">주문 상태</p><h2 id="detail-title">주문을 선택하세요</h2><p id="detail-spec"></p></div>
+            <span class="badge" id="detail-badge" hidden></span>
+          </div>
+          <div id="detail-body"></div>
+          <div class="actions detail-actions" id="detail-actions">
+            <button class="secondary" id="request-link" type="button">실측 요청 링크</button>
+            <button class="primary" id="approve-order" type="button">담당 확인 완료</button>
+          </div>
+          <p class="footnote" id="detail-note"></p>
+        </section>
+      </div>
+      <footer class="foot">이 브라우저에 주문이 저장됩니다. 예시 주문은 시연 데이터입니다.</footer>
+    </section>
+    <section id="customer" hidden aria-labelledby="customer-title">
+      <header class="page-head">
+        <div>
+          <p class="section-label" id="customer-code"></p><h1 id="customer-title">배송 전 통로 실측</h1>
+          <p id="customer-spec"></p>
+        </div>
+      </header>
+      <div class="customer-workspace">
+        <form class="panel customer-form" id="measure-form" aria-labelledby="measure-heading">
+          <div class="panel-head"><div><h2 id="measure-heading">통과 구간을 재어 주세요</h2><p>실제로 비어 있는 안쪽 치수를 mm로 적어 주세요. 아직 모르는 칸은 비워둘 수 있어요.</p></div></div>
+          <label for="measure-lift">엘리베이터 사용
+            <select name="lift" id="measure-lift"><option value="unknown">아직 확인 전</option><option value="yes">엘리베이터 이용</option><option value="no">계단 등 다른 반입 방법 필요</option></select>
+          </label>
+          <div id="measure-segments" class="measure-segments"></div>
+          <label for="measure-turn">좁은 코너 또는 계단참에서 방향을 바꿔야 하나요?
+            <select name="turn" id="measure-turn"><option value="unknown">아직 확인 전</option><option value="clear">좁은 회전 구간 없음 확인</option><option value="review">있음 · 판매점에 확인 필요</option></select>
+          </label>
+          <div class="actions"><button class="primary" type="submit">판매점에 보낼 답변 만들기</button></div>
+        </form>
+        <aside class="panel customer-help" aria-labelledby="customer-help-heading">
+          <div class="panel-head"><div><h2 id="customer-help-heading">판매점에 답변 전달</h2><p>만든 링크를 요청을 받은 채팅에 붙여 넣으세요.</p></div></div>
+          <div id="customer-reply" hidden>
+            <label for="reply-output">답변 링크</label>
+            <input id="reply-output" readonly type="text">
+            <button class="secondary" id="copy-reply" type="button">답변 링크 복사</button>
+          </div>
+          <p class="footnote">링크에 주문 식별번호와 실측값이 담깁니다. 주소, 연락처 등 개인정보 입력란은 없습니다.</p>
+          <p id="customer-message" class="notice" role="status" hidden></p>
+        </aside>
+      </div>
+    </section>
+    <p class="notice global-notice" id="notice" role="status" hidden></p>
+  </main>
+
+  <dialog id="catalog-dialog" aria-labelledby="catalog-title">
+    <header class="dialog-head"><div><h2 id="catalog-title">제품 관리</h2><p>가장 큰 포장 상자 한 개의 바깥 치수를 등록합니다.</p></div><button class="quiet" type="button" data-close>닫기</button></header>
+    <div id="catalog-list" class="catalog-list"></div>
+    <form id="product-form" class="dialog-form">
+      <label for="product-name">제품명<input id="product-name" name="name" type="text" maxlength="50" required placeholder="예: 모듈 3인 소파"></label>
+      <div class="fields three">
+        <label for="product-width">폭 (mm)<input id="product-width" name="width" type="number" min="1" max="9999" step="1" required inputmode="numeric"></label>
+        <label for="product-depth">길이 (mm)<input id="product-depth" name="depth" type="number" min="1" max="9999" step="1" required inputmode="numeric"></label>
+        <label for="product-height">높이 (mm)<input id="product-height" name="height" type="number" min="1" max="9999" step="1" required inputmode="numeric"></label>
+      </div>
+      <label class="check"><input type="checkbox" name="upright"> 배송업체가 포장 방향 변경을 허용함</label>
+      <button class="primary" type="submit">제품 등록</button>
+      <p class="notice" id="catalog-message" role="status" hidden></p>
+    </form>
+  </dialog>
+  <dialog id="order-dialog" aria-labelledby="new-order-title">
+    <header class="dialog-head"><div><h2 id="new-order-title">새 주문</h2><p>판매점 내부 주문번호로 실측 답변을 연결합니다.</p></div><button class="quiet" type="button" data-close>닫기</button></header>
+    <form class="dialog-form" id="order-form">
+      <label for="new-code">주문번호<input id="new-code" name="code" type="text" maxlength="24" pattern="[A-Za-z0-9][A-Za-z0-9\-]{0,23}" required placeholder="예: SO-1047" title="영문, 숫자, 하이픈으로 입력"></label>
+      <label for="new-product">제품<select id="new-product" name="product" required></select></label>
+      <p class="notice" id="order-message" role="status" hidden></p>
+      <button type="submit" class="primary">주문 생성</button>
+    </form>
+  </dialog>
+  <dialog id="share-dialog" aria-labelledby="share-heading">
+    <header class="dialog-head"><div><h2 id="share-heading">고객 실측 요청</h2><p>이 링크를 고객에게 보내고, 받은 답변 링크를 가져오세요.</p></div><button class="quiet" type="button" data-close>닫기</button></header>
+    <div class="dialog-form">
+      <label for="share-output">주문 전용 실측 링크<input id="share-output" type="text" readonly></label>
+      <div class="actions"><button class="primary" id="copy-request" type="button">요청 링크 복사</button><a class="button secondary" id="open-customer" href="#">고객 화면 열기</a></div>
+      <p class="notice" id="share-message" role="status" hidden></p>
+    </div>
+  </dialog>
+  <dialog id="import-dialog" aria-labelledby="import-heading">
+    <header class="dialog-head"><div><h2 id="import-heading">실측 답변 가져오기</h2><p>고객이 보낸 링크를 붙여 넣거나, 이 브라우저에서 열어 주세요.</p></div><button class="quiet" type="button" data-close>닫기</button></header>
+    <form id="import-form" class="dialog-form">
+      <label for="import-input">답변 링크<input id="import-input" name="link" type="text" required spellcheck="false"></label>
+      <p class="notice" id="import-message" role="status" hidden></p>
+      <button class="primary" type="submit">주문에 실측 반영</button>
+    </form>
+  </dialog>
+  <dialog id="approve-dialog" aria-labelledby="approve-heading">
+    <header class="dialog-head"><div><h2 id="approve-heading">담당 확인 완료</h2><p>판매점에서 반입 경로와 실제 운반 조건을 확인한 주문에 기록합니다.</p></div><button class="quiet" type="button" data-close>닫기</button></header>
+    <form id="approve-form" class="dialog-form">
+      <label for="approve-note">확인 메모<input id="approve-note" name="note" type="text" maxlength="120" required placeholder="예: 엘리베이터 내부·공용 통로 확인"></label>
+      <button class="primary" type="submit">확인 내용 저장</button>
+    </form>
+  </dialog>
+  <script>"use strict";
+
+const segmentDefinitions = [
+  { id: "entrance", name: "건물 입구", axes: ["width", "height"], tip: "열린 출입문의 가장 좁은 폭과 바닥부터 위쪽 문틀까지를 재세요." },
+  { id: "liftDoor", name: "엘리베이터 문", axes: ["width", "height"], tip: "문이 완전히 열린 상태의 안쪽 폭과 높이를 재세요." },
+  { id: "liftCab", name: "엘리베이터 내부", axes: ["width", "depth", "height"], tip: "내부의 비어 있는 폭, 문에서 뒤쪽 벽까지 길이와 천장 높이를 재세요." },
+  { id: "home", name: "세대 현관문", axes: ["width", "height"], tip: "문짝이나 손잡이가 차지하는 공간을 제외한 폭과 높이를 재세요." },
+];
+const axesNames = { width: "폭", depth: "길이", height: "높이" };
+const stateLabels = {
+  waiting: ["실측 대기", "neutral"],
+  blocked: ["출고 전 재확인", "red"],
+  review: ["담당 확인 대기", "blue"],
+  approved: ["확인 완료", "green"],
+};
+const margin = 20;
+const storeKey = "delivery-fit-check-v1";
+const intMm = (value) => Number.isInteger(value) && value >= 1 && value <= 9999;
+const measured = (value) => value === null || intMm(value);
+const orderCode = (value) => typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9-]{0,23}$/.test(value);
+const orderToken = (value) => typeof value === "string" && /^[a-f0-9]{24}$/.test(value);
+const textLimit = (value, limit) => typeof value === "string" && value.trim().length > 0 && value.length <= limit;
+const compactMm = (value) => new Intl.NumberFormat("ko-KR").format(value);
+
+function token() {
+  return [...crypto.getRandomValues(new Uint8Array(12))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function productValid(product) {
+  return product && textLimit(product.name, 50) && Object.keys(axesNames).every((axis) => intMm(product[axis]))
+    && typeof product.upright === "boolean";
+}
+
+function readingsValid(readings) {
+  return readings && ["unknown", "yes", "no"].includes(readings.lift) && ["unknown", "clear", "review"].includes(readings.turn)
+    && readings.segments && segmentDefinitions.every(({id, axes}) => readings.segments[id] &&
+      axes.every((axis) => measured(readings.segments[id][axis])));
+}
+
+function orderValid(order) {
+  return order && orderCode(order.code) && orderToken(order.id) && productValid(order.product)
+    && (order.readings === null || readingsValid(order.readings))
+    && (order.approval === null || (textLimit(order.approval?.note, 120) && Number.isFinite(order.approval?.at)));
+}
+
+function dimensionLine(box, axes = ["width", "depth", "height"]) {
+  return axes.map((axis) => box[axis] === null ? "미입력" : compactMm(box[axis])).join(" × ") + " mm";
+}
+
+function orientations(product) {
+  const { width, depth, height } = product;
+  const positions = [[width, depth, height], [depth, width, height]];
+  if (product.upright) positions.push([height, width, depth], [width, height, depth], [height, depth, width], [depth, height, width]);
+  return positions.map(([facing, long, tall]) => ({ width: facing, depth: long, height: tall }));
+}
+
+function checkSegment(segment, readings, positions) {
+  const observed = readings[segment.id];
+  const missing = segment.axes.filter((axis) => observed[axis] === null);
+  if (missing.length) {
+    return { ...segment, state: "missing", label: "실측 보완", note: missing.map((axis) => axesNames[axis]).join("·") + " 치수를 확인해 주세요." };
+  }
+
+  const passing = positions.flatMap((box, i) => segment.axes.every((axis) => observed[axis] >= box[axis] + margin) ? [i] : []);
+  const observedLine = segment.axes.map((axis) => axesNames[axis] + " " + compactMm(observed[axis])).join(" · ") + " mm";
+  if (passing.length) return { ...segment, state: "ok", label: "치수 충족", note: observedLine, passing };
+
+  const shortage = (box) => segment.axes.reduce((sum, axis) => sum + Math.max(0, box[axis] + margin - observed[axis]), 0);
+  const best = positions.reduce((first, next) => shortage(next) < shortage(first) ? next : first);
+  const reasons = segment.axes.flatMap((axis) => {
+    const needed = best[axis] + margin;
+    return observed[axis] < needed ? [axesNames[axis] + " " + compactMm(observed[axis]) + " mm · 기준 " + compactMm(needed) + " mm"] : [];
+  });
+  const bareFit = positions.some((box) => segment.axes.every((axis) => observed[axis] >= box[axis]));
+  return { ...segment, state: "risk", label: bareFit ? "여유 부족" : "기준 치수 초과", note: reasons.join(" / ") };
+}
+
+function assess(order) {
+  const data = order.readings;
+  if (!data) return { state: "waiting", rows: [], message: "아직 실측 답변이 없습니다. 고객에게 주문 전용 링크를 보내세요." };
+  const positions = orientations(order.product);
+  const visible = data.lift === "yes" ? segmentDefinitions : segmentDefinitions.filter(({id}) => id === "entrance" || id === "home");
+  const rows = visible.map((segment) => checkSegment(segment, data.segments, positions));
+  if (data.lift !== "yes") {
+    rows.splice(1, 0, {
+      name: "엘리베이터 및 대체 경로", state: "missing", label: "경로 확인",
+      note: data.lift === "no" ? "계단이나 다른 운반 방법을 담당자에게 확인하세요." : "엘리베이터 사용 여부를 확인해 주세요.",
+    });
+  }
+  if (data.turn !== "clear") {
+    rows.push({
+      name: "코너·계단참", state: "missing", label: "현장 확인",
+      note: data.turn === "review" ? "좁은 회전 구간은 배송 담당자에게 전달하세요." : "좁은 곳에서 방향을 바꿔야 하는지 확인하세요.",
+    });
+  }
+
+  if (rows.every((row) => row.state === "ok")) {
+    const common = rows[0].passing.some((index) => rows.every((row) => row.passing.includes(index)));
+    if (!common) rows.push({ name: "구간 사이 이동", state: "missing", label: "자세 변경 확인", note: "구간마다 맞는 포장 방향이 달라요." });
+  }
+  const risk = rows.find((row) => row.state === "risk");
+  if (risk) return { state: "blocked", rows, message: risk.name + "에서 등록된 기준을 넘었습니다. 기사 배정 전에 반입 방법을 확인하세요." };
+  const pending = rows.find((row) => row.state === "missing");
+  if (pending) return { state: "blocked", rows, message: pending.name + "의 확인이 남았습니다. 기사 배정 전에 실측을 보완하세요." };
+  return order.approval
+    ? { state: "approved", rows, message: "판매점에서 반입 조건을 확인했습니다." }
+    : { state: "review", rows, message: "입력된 직선 구간의 치수를 충족합니다. 담당자가 현장 조건을 확인해 주세요." };
+}
+
+function blankReadings() {
+  return {
+    lift: "unknown",
+    turn: "unknown",
+    segments: Object.fromEntries(segmentDefinitions.map(({id, axes}) => [id, Object.fromEntries(axes.map((axis) => [axis, null]))])),
+  };
+}
+
+function seededStore() {
+  const sofa = { name: "모듈 소파 · 3인 포장", width: 850, depth: 2050, height: 730, upright: true, id: "sample-sofa" };
+  const cabinet = { name: "원목 수납장 포장", width: 700, depth: 1700, height: 540, upright: false, id: "sample-cabinet" };
+  const clear = {
+    lift: "yes", turn: "clear",
+    segments: {
+      entrance: { width: 1160, height: 2150 },
+      liftDoor: { width: 1050, height: 2180 },
+      liftCab: { width: 1300, depth: 1550, height: 2350 },
+      home: { width: 950, height: 2140 },
+    },
+  };
+  const missing = structuredClone(clear);
+  missing.segments.home.width = null;
+  const risk = structuredClone(clear);
+  risk.segments.liftDoor.width = 690;
+  return {
+    products: [sofa, cabinet],
+    orders: [null, missing, risk, clear].map((readings, i) => ({
+      id: "dec12001234567890000000" + (i + 1), code: "SO-104" + (i + 1), product: { ...sofa }, readings, approval: null,
+    })),
+  };
+}
+
+function readStore() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(storeKey));
+    if (parsed && Array.isArray(parsed.products) && parsed.products.every((p) => productValid(p) && typeof p.id === "string")
+        && Array.isArray(parsed.orders) && parsed.orders.every(orderValid)) return parsed;
+  } catch {
+    return seededStore();
+  }
+  return seededStore();
+}
+
+function encodePacket(packet) {
+  const bytes = new TextEncoder().encode(JSON.stringify({ version: 1, ...packet }));
+  return btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+}
+
+function urlFor(packet) {
+  const address = new URL(location.href);
+  address.hash = "d=" + encodePacket(packet);
+  return address.href;
+}
+
+function packetFrom(url) {
+  try {
+    const fragment = new URL(url, location.href).hash;
+    if (!/^#d=[A-Za-z0-9_-]{1,4096}$/.test(fragment)) return null;
+    const encoded = fragment.slice(3).replaceAll("-", "+").replaceAll("_", "/");
+    const bytes = Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0));
+    const data = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    if (data?.version !== 1 || !orderToken(data.id) || !orderCode(data.code)) return null;
+    if (data.type === "measure" && productValid(data.product) && (data.readings === null || readingsValid(data.readings))) return data;
+    if (data.type === "reply" && readingsValid(data.readings)) return data;
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+
+const id = (name) => document.getElementById(name);
+const measureForm = id("measure-form");
+const store = readStore();
+let filter = "all";
+let selected = store.orders.find((order) => assess(order).rows.some((row) => row.state === "risk"))?.id || store.orders[0]?.id;
+let request = null;
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function notify(target, message, tone = "ready") {
+  const box = id(target);
+  box.textContent = message;
+  box.hidden = !message;
+  box.dataset.tone = tone;
+}
+
+function persist() {
+  try {
+    localStorage.setItem(storeKey, JSON.stringify(store));
+    return true;
+  } catch {
+    notify("notice", "브라우저 저장소에 쓸 수 없습니다. 이 탭을 닫기 전에 내용을 확인해 주세요.", "warn");
+    return false;
+  }
+}
+
+function badge(node, text, tone) {
+  node.textContent = text;
+  node.dataset.tone = tone;
+}
+
+function button(label, className, onClick) {
+  const node = element("button", label, className);
+  node.type = "button";
+  node.addEventListener("click", onClick);
+  return node;
+}
+
+function activeOrder() {
+  return store.orders.find((order) => order.id === selected);
+}
+
+function renderDetail(order, result) {
+  const body = id("detail-body");
+  body.replaceChildren();
+  id("detail-actions").hidden = !order;
+  id("detail-badge").hidden = !order;
+  id("detail-note").hidden = !order;
+  if (!order) {
+    id("detail-code").textContent = "";
+    id("detail-title").textContent = "주문을 선택하세요";
+    id("detail-spec").textContent = "";
+    body.append(element("p", "목록에서 주문을 선택하거나 새 주문을 등록하세요.", "empty"));
+    return;
+  }
+
+  id("detail-code").textContent = order.code;
+  id("detail-title").textContent = order.product.name;
+  id("detail-spec").textContent = "포장 " + dimensionLine(order.product) + " · " + (order.product.upright ? "방향 변경 허용" : "등록 높이 유지");
+  badge(id("detail-badge"), ...stateLabels[result.state]);
+  const message = element("p", result.message, "attention");
+  message.dataset.tone = stateLabels[result.state][1];
+  body.append(message);
+  const rows = element("ul", undefined, "check-list");
+  for (const row of result.rows) {
+    const li = element("li");
+    const info = element("div");
+    info.append(element("strong", row.name), element("p", row.note));
+    const indicator = element("span", undefined, "badge");
+    badge(indicator, row.label, { ok: "green", risk: "red", missing: "amber" }[row.state]);
+    li.append(info, indicator);
+    rows.append(li);
+  }
+  if (rows.childElementCount) body.append(rows);
+
+  if (result.state === "approved") {
+    const loggedAt = new Intl.DateTimeFormat("ko-KR", {
+      timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit",
+    }).format(order.approval.at);
+    body.append(element("p", "확인 메모 · " + order.approval.note + " (" + loggedAt + ")", "empty"));
+  }
+  id("approve-order").disabled = result.state !== "review";
+  id("detail-note").textContent = "한 포장의 직선 통과 기준에 폭·높이 등 축마다 " + margin + " mm 여유를 적용합니다. 회전, 계단, 실물 포장 및 운반 조건은 현장 확인이 필요합니다.";
+}
+
+function renderSeller() {
+  const assessed = store.orders.map((order) => ({order, result: assess(order)}));
+  const stats = [["all", "전체", assessed.length], ...Object.entries(stateLabels).map(([key, [name]]) => [
+    key, name, assessed.filter(({result}) => result.state === key).length,
+  ])];
+  const statButtons = stats.map(([key, name, count]) => {
+    const node = button(undefined, "stat", () => {
+      filter = key;
+      renderSeller();
+      id("overview").querySelector('[data-key="' + key + '"]')?.focus({ preventScroll: true });
+    });
+    node.dataset.key = key;
+    node.setAttribute("aria-pressed", String(filter === key));
+    node.append(element("span", name), element("strong", String(count)));
+    return node;
+  });
+  id("overview").replaceChildren(...statButtons);
+
+  const visible = filter === "all" ? assessed : assessed.filter(({result}) => result.state === filter);
+  if (!visible.some(({order}) => order.id === selected)) selected = visible[0]?.order.id;
+  id("order-count").textContent = visible.length + "건";
+  const rows = visible.map(({order, result}) => {
+    const row = button(undefined, "order-row", () => {
+      selected = order.id;
+      renderSeller();
+      id("order-list").querySelector('[data-order="' + order.id + '"]')?.focus({ preventScroll: true });
+    });
+    row.dataset.order = order.id;
+    row.setAttribute("aria-pressed", String(order.id === selected));
+    const info = element("span");
+    info.append(element("strong", order.code), element("small", order.product.name));
+    const flag = element("span", undefined, "badge");
+    badge(flag, ...stateLabels[result.state]);
+    row.append(info, flag);
+    return row;
+  });
+  id("order-list").replaceChildren(...(rows.length ? rows : [element("p", "이 상태의 주문이 없습니다.", "empty")]));
+  const target = visible.find(({order}) => order.id === selected);
+  renderDetail(target?.order, target?.result);
+}
+
+function renderCatalog() {
+  id("catalog-list").replaceChildren(...store.products.map((product) => {
+    const row = element("div");
+    row.append(element("strong", product.name), element("p", dimensionLine(product) + (product.upright ? " · 방향 변경 허용" : " · 등록 높이 유지")));
+    return row;
+  }));
+  const options = store.products.map((product) => {
+    const option = element("option", product.name);
+    option.value = product.id;
+    return option;
+  });
+  id("new-product").replaceChildren(...options);
+}
+
+function renderMeasureForm(packet) {
+  request = packet;
+  id("customer-code").textContent = "주문 " + packet.code;
+  id("customer-spec").textContent = packet.product.name + " · 포장 " + dimensionLine(packet.product);
+  const existing = packet.readings || blankReadings();
+  measureForm.elements.lift.value = existing.lift;
+  measureForm.elements.turn.value = existing.turn;
+  const groups = segmentDefinitions.map(({ id: segment, name, axes, tip }) => {
+    const fields = element("div", undefined, axes.length === 3 ? "fields three" : "fields");
+    for (const axis of axes) {
+      const fieldName = segment + "-" + axis;
+      const label = element("label", axesNames[axis] + " (mm)");
+      const input = element("input");
+      Object.assign(input, { name: fieldName, id: fieldName, type: "number", min: "1", max: "9999", step: "1", inputMode: "numeric" });
+      input.value = existing.segments[segment][axis] ?? "";
+      label.htmlFor = fieldName;
+      label.append(input);
+      fields.append(label);
+    }
+    const group = element("fieldset");
+    group.dataset.measure = segment;
+    group.append(element("legend", name), element("p", tip), fields);
+    return group;
+  });
+  id("measure-segments").replaceChildren(...groups);
+  updateLiftFields();
+  id("customer-reply").hidden = true;
+  notify("customer-message", "");
+}
+
+function updateLiftFields() {
+  const show = measureForm.elements.lift.value === "yes";
+  for (const key of ["liftDoor", "liftCab"]) {
+    const group = id("measure-segments").querySelector('[data-measure="' + key + '"]');
+    group.hidden = !show;
+    group.disabled = !show;
+  }
+}
+
+function captureReadings() {
+  const form = measureForm.elements;
+  const readings = blankReadings();
+  readings.lift = form.lift.value;
+  readings.turn = form.turn.value;
+  for (const {id: segment, axes} of segmentDefinitions) {
+    for (const axis of axes) {
+      const field = form[segment + "-" + axis];
+      if (field.value && !field.closest("fieldset").disabled) readings.segments[segment][axis] = Number(field.value);
+    }
+  }
+  return readings;
+}
+
+function showImport(value = "") {
+  id("import-input").value = value;
+  notify("import-message", "");
+  if (!id("import-dialog").open) id("import-dialog").showModal();
+}
+
+function route() {
+  const packet = packetFrom(location.href);
+  const customer = packet?.type === "measure";
+  id("seller").hidden = customer;
+  id("customer").hidden = !customer;
+  id("role-label").textContent = customer ? "고객 실측" : "판매점 작업대";
+  notify("notice", "");
+  if (customer) {
+    renderMeasureForm(packet);
+    window.scrollTo(0, 0);
+  } else {
+    request = null;
+    renderSeller();
+    if (packet?.type === "reply") showImport(location.href);
+    else if (location.hash.startsWith("#d=")) notify("notice", "이 링크의 실측 정보를 읽지 못했습니다. 주문 링크를 다시 받아 주세요.", "warn");
+  }
+}
+
+async function copyInput(field, feedback) {
+  const input = id(field);
+  try {
+    await navigator.clipboard.writeText(input.value);
+    notify(feedback, "링크를 복사했어요. 대화창에 붙여 넣어 전달하세요.");
+  } catch {
+    input.focus();
+    input.select();
+    notify(feedback, "링크를 선택했어요. 기기의 복사 기능으로 전달하세요.");
+  }
+}
+
+for (const control of document.querySelectorAll("[data-close]")) {
+  control.addEventListener("click", () => control.closest("dialog").close());
+}
+
+id("open-catalog").addEventListener("click", () => {
+  renderCatalog();
+  notify("catalog-message", "");
+  id("catalog-dialog").showModal();
+});
+
+id("product-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const fields = event.currentTarget.elements;
+  const product = {
+    id: token(), name: fields.name.value.trim(), width: Number(fields.width.value), depth: Number(fields.depth.value),
+    height: Number(fields.height.value), upright: fields.upright.checked,
+  };
+  if (!productValid(product)) {
+    notify("catalog-message", "제품 이름과 포장 치수를 확인해 주세요.", "warn");
+    return;
+  }
+  store.products.push(product);
+  const stored = persist();
+  event.currentTarget.reset();
+  renderCatalog();
+  notify("catalog-message", stored ? "제품을 등록했어요." : "현재 탭에 제품을 추가했어요.");
+});
+
+id("open-order").addEventListener("click", () => {
+  renderCatalog();
+  id("order-form").reset();
+  notify("order-message", "");
+  id("order-dialog").showModal();
+});
+
+id("order-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const fields = event.currentTarget.elements;
+  const code = fields.code.value.trim().toUpperCase();
+  const product = store.products.find(({id}) => id === fields.product.value);
+  if (!orderCode(code) || !product) {
+    notify("order-message", "주문번호와 제품을 확인해 주세요.", "warn");
+    return;
+  }
+  if (store.orders.some((order) => order.code.toUpperCase() === code)) {
+    notify("order-message", "이미 등록한 주문번호입니다.", "warn");
+    return;
+  }
+  const order = { id: token(), code, product: { ...product }, readings: null, approval: null };
+  store.orders.unshift(order);
+  selected = order.id;
+  filter = "all";
+  persist();
+  id("order-dialog").close();
+  renderSeller();
+});
+
+id("request-link").addEventListener("click", () => {
+  const order = activeOrder();
+  if (!order) return;
+  const link = urlFor({type: "measure", id: order.id, code: order.code, product: order.product, readings: order.readings});
+  id("share-output").value = link;
+  id("open-customer").href = link;
+  notify("share-message", "");
+  id("share-dialog").showModal();
+});
+
+id("copy-request").addEventListener("click", () => copyInput("share-output", "share-message"));
+id("open-customer").addEventListener("click", () => id("share-dialog").close());
+id("show-import").addEventListener("click", () => showImport());
+measureForm.elements.lift.addEventListener("change", updateLiftFields);
+measureForm.addEventListener("input", () => {
+  if (!id("customer-reply").hidden) {
+    id("customer-reply").hidden = true;
+    notify("customer-message", "치수가 변경됐어요. 답변 링크를 다시 만들어 주세요.");
+  }
+});
+measureForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!request) return;
+  const readings = captureReadings();
+  if (!readingsValid(readings)) {
+    notify("customer-message", "입력한 치수는 1~9,999 mm 사이의 정수여야 합니다.", "warn");
+    return;
+  }
+  id("reply-output").value = urlFor({type: "reply", id: request.id, code: request.code, readings});
+  id("customer-reply").hidden = false;
+  notify("customer-message", "답변 링크가 준비됐어요. 복사한 뒤 판매점에 보내 주세요.");
+  id("reply-output").focus({ preventScroll: true });
+  id("customer-reply").scrollIntoView({ block: "nearest" });
+});
+id("copy-reply").addEventListener("click", () => copyInput("reply-output", "customer-message"));
+
+id("import-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const packet = packetFrom(id("import-input").value.trim());
+  if (packet?.type !== "reply") {
+    notify("import-message", "이 링크는 실측 답변으로 읽을 수 없습니다.", "warn");
+    return;
+  }
+  const order = store.orders.find(({id, code}) => id === packet.id && code === packet.code);
+  if (!order) {
+    notify("import-message", "연결된 주문이 없습니다. 이 주문을 만든 판매점 브라우저에서 열어 주세요.", "warn");
+    return;
+  }
+  const changed = JSON.stringify(order.readings) !== JSON.stringify(packet.readings);
+  if (changed) {
+    order.readings = packet.readings;
+    order.approval = null;
+  }
+  const stored = !changed || persist();
+  history.replaceState(null, "", location.href.split("#")[0]);
+  id("import-dialog").close();
+  filter = "all";
+  selected = order.id;
+  renderSeller();
+  if (stored) notify("notice", changed ? order.code + "의 실측값을 반영했어요. 반입 결과를 확인하세요." : "이미 반영된 실측값입니다.");
+});
+
+id("approve-order").addEventListener("click", () => {
+  if (!activeOrder() || assess(activeOrder()).state !== "review") return;
+  id("approve-form").reset();
+  id("approve-note").setCustomValidity("");
+  id("approve-dialog").showModal();
+});
+id("approve-note").addEventListener("input", (event) => event.currentTarget.setCustomValidity(""));
+id("approve-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const order = activeOrder();
+  const input = id("approve-note");
+  const note = input.value.trim();
+  if (!order || assess(order).state !== "review") return;
+  if (!textLimit(note, 120)) {
+    input.setCustomValidity("실제 확인한 내용을 입력해 주세요.");
+    input.reportValidity();
+    return;
+  }
+  order.approval = { note, at: Date.now() };
+  persist();
+  filter = "all";
+  id("approve-dialog").close();
+  renderSeller();
+});
+
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
