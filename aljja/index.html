@@ -12,7 +12,9 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="styles.css">
+  <script src="runtime-config.js" defer></script>
   <script src="app.js" defer></script>
+  <script src="jobs.js" defer></script>
 </head>
 <body>
   <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -50,6 +52,7 @@
       </a>
       <nav class="side-nav" aria-label="주 메뉴">
         <a href="#/home" data-nav="home"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-home"/></svg><span>홈</span></a>
+        <a href="#/jobs" data-nav="jobs"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-file"/></svg><span>실제 공고</span></a>
         <a href="#/analysis/1" data-nav="analysis"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-analysis"/></svg><span>공고 분석</span></a>
         <a href="#/history" data-nav="history"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-history"/></svg><span>저장한 기록</span></a>
         <a href="#/guide" data-nav="guide"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-book"/></svg><span>사용 안내</span></a>
@@ -94,6 +97,12 @@
             </svg>
           </section>
 
+          <a class="live-entry surface" href="#/jobs">
+            <span class="live-entry-icon"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg></span>
+            <span><strong>실제 공고 찾아보기</strong><small>기업 채용 API에서 공고를 불러와 분석해요.</small></span>
+            <svg class="icon live-entry-arrow" aria-hidden="true"><use href="#i-chevron"/></svg>
+          </a>
+
           <div class="home-grid">
             <section class="surface recent-panel" aria-labelledby="recent-title">
               <div class="surface-heading"><h2 id="recent-title">최근 분석</h2><a class="inline-link" href="#/history">전체 보기 <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a></div>
@@ -110,6 +119,22 @@
           </div>
         </section>
 
+        <section id="view-jobs" class="view" aria-labelledby="jobs-title" hidden>
+          <div class="page-heading"><div><h1 id="jobs-title">실제 공고</h1><p>공개된 채용 공고를 선택해 조건을 확인하세요.</p></div></div>
+          <section class="surface jobs-panel" aria-label="공고 검색">
+            <div class="jobs-controls">
+              <label for="jobs-source">공고 출처</label>
+              <select id="jobs-source"><option value="coupang">쿠팡 채용 · Greenhouse</option><option value="work24" disabled>고용24 · 승인 서버 필요</option></select>
+              <label for="jobs-keyword">검색어</label>
+              <div class="jobs-search"><input id="jobs-keyword" maxlength="40" placeholder="예: 배달, 배송, 운영"><button id="jobs-refresh" type="button" class="outline-button">조회</button></div>
+            </div>
+            <p id="jobs-source-note" class="jobs-note"></p>
+            <div class="jobs-status" id="jobs-status" role="status" aria-live="polite"></div>
+            <div id="jobs-list" class="jobs-list"></div>
+            <p class="jobs-attribution">공고 원문과 지원 여부는 각 채용 사이트에서 확인하세요. <a href="https://www.work24.go.kr/" target="_blank" rel="noopener noreferrer">고용24에서 직접 검색 ↗</a></p>
+          </section>
+        </section>
+
         <section id="view-analysis" class="view" aria-labelledby="analysis-title" hidden>
           <div class="page-heading"><div><h1 id="analysis-title">공고 분석</h1><p>공고에서 찾은 조건을 확인하고 내 비용을 반영하세요.</p></div></div>
           <ol class="stepper" aria-label="분석 단계">
@@ -122,6 +147,7 @@
             <section class="surface step-panel" data-panel="1" aria-labelledby="step-one-title">
               <div class="panel-heading"><h2 id="step-one-title">공고 문구 입력</h2><p>급여와 근무 조건이 적힌 문구를 붙여 넣어 주세요.</p></div>
               <p class="notice restored-note" id="restored-note" hidden>이전에 입력한 조건을 불러왔어요. 공고 원문은 저장하지 않았어요.</p>
+              <p class="import-source" id="import-source" hidden><span id="import-source-name"></span><img id="work24-logo" src="work24-source.png" alt="고용24" hidden><a id="import-source-link" target="_blank" rel="noopener noreferrer">채용 사이트로 이동 ↗</a></p>
               <label class="field-label" for="job-ad">채용 공고 문구</label>
               <textarea id="job-ad" maxlength="8000" rows="9" placeholder="예를 들어 건당 850원, 하루 260건, 월 25일 근무처럼 공고 내용을 입력하세요."></textarea>
               <div class="field-meta"><span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg> 개인정보는 지우고 입력하세요. 내용은 기기 밖으로 전송하지 않아요.</span><span id="char-count">0 / 8,000</span></div>
@@ -214,6 +240,7 @@
 
   <nav class="bottom-nav" aria-label="모바일 주 메뉴">
     <a href="#/home" data-nav="home"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-home"/></svg><span>홈</span></a>
+    <a href="#/jobs" data-nav="jobs"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-file"/></svg><span>실제 공고</span></a>
     <a href="#/analysis/1" data-nav="analysis"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-analysis"/></svg><span>공고 분석</span></a>
     <a href="#/history" data-nav="history"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-history"/></svg><span>기록</span></a>
     <a href="#/guide" data-nav="guide"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-book"/></svg><span>안내</span></a>

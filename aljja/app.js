@@ -153,6 +153,9 @@ function resetAnalysis(removeDraft = true) {
   state.recordId = null;
   state.dirty = false;
   $("#ad-error").hidden = true;
+  $("#import-source").hidden = true;
+  $("#work24-logo").hidden = true;
+  $("#import-source-link").removeAttribute("href");
   $("#job-ad").removeAttribute("aria-invalid");
   syncFields();
   updateCharCount();
@@ -329,7 +332,7 @@ function go(view, step) {
   else location.hash = hash;
 }
 function renderRoute() {
-  const match = location.hash.match(/^#\/(home|analysis|history|guide)(?:\/([1-4]))?$/);
+  const match = location.hash.match(/^#\/(home|jobs|analysis|history|guide)(?:\/([1-4]))?$/);
   const view = match ? match[1] : "home";
   let step = match && match[2] ? Number(match[2]) : 1;
   if (!match) history.replaceState(null, "", "#/home");
@@ -351,7 +354,7 @@ function renderRoute() {
   state.view = view;
   if (view === "analysis") state.step = step;
   $$(".view").forEach((section) => { section.hidden = section.id !== "view-" + view; });
-  const names = {home:"홈", analysis:"공고 분석", history:"저장한 기록", guide:"사용 안내"};
+  const names = {home:"홈", jobs:"실제 공고", analysis:"공고 분석", history:"저장한 기록", guide:"사용 안내"};
   $("#breadcrumb-current").textContent = names[view];
   $$("[data-nav]").forEach((link) => {
     if (link.dataset.nav === view) link.setAttribute("aria-current", "page");

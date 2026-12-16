@@ -1,10 +1,11 @@
 "use strict";
 
 const CACHE_PREFIX = "aljja-" + new URL(self.registration.scope).pathname + "-";
-const CACHE_NAME = CACHE_PREFIX + "app-v3";
+const CACHE_NAME = CACHE_PREFIX + "app-v4";
 const FILES = [
   "./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest",
-  "./icon.svg", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"
+  "./icon.svg", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png",
+  "./runtime-config.js", "./jobs.js", "./work24-source.png"
 ];
 
 self.addEventListener("install", (event) => {
