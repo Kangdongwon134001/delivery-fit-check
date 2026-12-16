@@ -358,7 +358,8 @@ function go(view, step) {
   else location.hash = hash;
 }
 function renderRoute() {
-  const match = location.hash.match(/^#\/(home|jobs|analysis|compare|history|guide)(?:\/([1-4]))?$/);
+  const listing = location.hash.match(/^#\/listing\/(coupang|work24)\/([a-z0-9]{1,30})$/i);
+  const match = listing ? [location.hash, "listing"] : location.hash.match(/^#\/(home|saved|jobs|analysis|compare|history|guide)(?:\/([1-4]))?$/);
   const view = match ? match[1] : "home";
   let step = match && match[2] ? Number(match[2]) : 1;
   if (!match) history.replaceState(null, "", "#/home");
@@ -380,10 +381,10 @@ function renderRoute() {
   state.view = view;
   if (view === "analysis") state.step = step;
   $$(".view").forEach((section) => { section.hidden = section.id !== "view-" + view; });
-  const names = {home:"홈", jobs:"실제 공고", analysis:"공고 분석", compare:"공고 비교", history:"저장한 기록", guide:"사용 안내"};
+  const names = {home:"공고 둘러보기", saved:"찜한 공고", listing:"공고 상세", jobs:"출처별 검색", analysis:"공고 분석", compare:"비교함", history:"저장한 분석", guide:"사용 안내"};
   $("#breadcrumb-current").textContent = names[view];
   $$("[data-nav]").forEach((link) => {
-    if (link.dataset.nav === view) link.setAttribute("aria-current", "page");
+    if (link.dataset.nav === (view === "listing" ? "home" : view)) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
   if (view === "analysis") {
@@ -401,6 +402,7 @@ function renderRoute() {
   $("#restored-note").hidden = !state.restored;
   if (view === "home" || view === "history") renderRecords();
   if (view === "compare" && typeof renderCompare === "function") renderCompare();
+  if (typeof renderMarketRoute === "function") renderMarketRoute(view);
   saveDraft();
   window.scrollTo({top:0, behavior:"auto"});
 }
@@ -643,7 +645,7 @@ window.addEventListener("beforeunload", (event) => {
   }
 });
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
-  window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js?v=12").catch(() => {}); });
+  window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js?v=13").catch(() => {}); });
 }
 if (window.matchMedia("(display-mode: standalone)").matches || navigator.standalone) $("#install-button").hidden = true;
 resetAnalysis(false);

@@ -161,7 +161,14 @@ function renderCompareResult() {
   results.forEach((result, index) => {
     if (result.missing.length) questions.append(element("p", "", compareName(index) + " 확인 필요 · " + result.missing.join(", ")));
   });
-  root.replaceChildren(table, note);
+  const complete = results.every((result) => result.hourly !== null);
+  if (complete) root.replaceChildren(table, note);
+  else {
+    const details = element("details", "compare-edit");
+    details.append(element("summary", "", "현재 확인된 조건 보기"), table);
+    if (questions.childElementCount) details.append(questions);
+    root.replaceChildren(note, details);
+  }
   if (flags.length) root.append(element("p", "research-note", flags.join(" · ")));
   if (results.some((result) => result.assumed)) {
     const link = element("a", "inline-link", "2025년 조사 출처 ↗");
@@ -176,7 +183,7 @@ function renderCompareResult() {
       element("small", "", "두 번째 공고의 입력 근무시간과 월 비용을 기준으로 계산했어요."));
     root.append(threshold);
   }
-  if (questions.childElementCount) root.append(questions);
+  if (complete && questions.childElementCount) root.append(questions);
 }
 function replaceCompareCard(index, card) {
   comparison.cards[index] = cleanCompareCard(card);
@@ -246,8 +253,8 @@ function compareCardView(index) {
   const card = comparison.cards[index];
   const section = element("section", "surface compare-card");
   const heading = element("div", "compare-card-heading");
-  heading.append(element("span", "compare-letter", index === 0 ? "A" : "B"),
-    element("h2", "", index === 0 ? "첫 번째 공고" : "두 번째 공고"));
+    heading.append(element("span", "compare-letter", index === 0 ? "A" : "B"),
+      element("h2", "", card.name || (index === 0 ? "첫 번째 공고" : "두 번째 공고")));
   if (card.example) heading.append(element("span", "research-tag", "가상 예시"));
   section.append(heading, compareInput(index, "name", "공고 이름", {type:"text", maxLength:40, placeholder:"예를 들어 김포 택배 노선"}));
   const source = compareInput(index, "source", "원문 링크 (선택)", {type:"url", maxLength:1000, placeholder:"https://"});
@@ -349,7 +356,22 @@ function compareCardView(index) {
     $("#compare-summary").scrollIntoView({behavior:"auto"});
     $("#compare-summary").focus({preventScroll:true});
   });
-  section.append(resultButton);
+    section.append(resultButton);
+    const editable = element("details", "compare-edit");
+    editable.append(element("summary", "", compareOccupied(index) ? "조건 확인 · 수정" : "직접 입력하기"));
+    Array.from(section.children).slice(1).forEach((child) => editable.append(child));
+    if (url) {
+      const original = element("a", "inline-link compare-browse", "채용 원문 보기 ↗");
+      original.href = url; original.target = "_blank"; original.rel = "noopener noreferrer";
+      section.append(original);
+    }
+    if (!compareOccupied(index)) {
+      const browse = element("a", "market-primary compare-browse", "공고에서 고르기");
+      browse.href = "#/home"; section.append(browse);
+    } else if (evaluateComparison(index).missing.length) {
+      section.append(element("p", "compare-missing", "비교에 필요한 조건을 확인해 주세요."));
+    }
+    section.append(editable);
   return section;
 }
 function compareFuelView(index) {

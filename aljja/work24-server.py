@@ -6,6 +6,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from xml.etree import ElementTree
+from datetime import datetime, timezone, timedelta
 import os
 import re
 import time
@@ -30,6 +31,8 @@ UPSTREAM = "https://www.work24.go.kr/cm/openApi/call/wk/"
 STATIC = {
     "index.html": "text/html; charset=utf-8",
     "styles.css": "text/css; charset=utf-8",
+    "market.css": "text/css; charset=utf-8",
+    "market.js": "text/javascript; charset=utf-8",
     "app.js": "text/javascript; charset=utf-8",
     "jobs.js": "text/javascript; charset=utf-8",
     "research.js": "text/javascript; charset=utf-8",
@@ -117,6 +120,15 @@ def original_url(job_id):
                          "infoTypeGroup": "tb_workinfoworknet"}))
 
 
+def modified_at(value):
+    digits = re.sub(r"\D", "", value)
+    try:
+        date = datetime.strptime(digits[:14].ljust(14, "0"), "%Y%m%d%H%M%S")
+        return date.replace(tzinfo=timezone(timedelta(hours=9))).isoformat()
+    except ValueError:
+        return ""
+
+
 def list_jobs(root):
     jobs = []
     for item in root.findall("wanted"):
@@ -125,7 +137,8 @@ def list_jobs(root):
             continue
         salary = " ".join(filter(None, [field(item, "salTpNm"), field(item, "sal")]))
         jobs.append({"id": job_id, "title": field(item, "title"), "company": field(item, "company"),
-                     "location": field(item, "region"), "salary": salary, "url": original_url(job_id)})
+                     "location": field(item, "region"), "salary": salary, "url": original_url(job_id),
+                     "updated": modified_at(field(item, "smodifyDtm"))})
     return jobs
 
 
@@ -134,7 +147,11 @@ def detail_job(root):
     if info is None:
         raise ValueError("Missing details")
     lines = [field(info, key) for key in ("salTpNm", "workdayWorkhrCont", "jobCont")]
-    return {"description": "\n".join(filter(None, lines))[:7800]}
+    corp = root.find("corpInfo")
+    return {"description": "\n".join(filter(None, lines))[:7800],
+            "title": field(info, "wantedTitle"), "company": field(corp, "corpNm") if corp is not None else "",
+            "location": field(info, "workRegion"),
+            "salary": field(info, "salTpNm")}
 
 
 def fuel_prices(root):

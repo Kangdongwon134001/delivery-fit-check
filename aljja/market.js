@@ -1,0 +1,320 @@
+"use strict";
+
+const MARKET_SAVED_KEY = "aljja.saved-jobs.v1";
+const market = { jobs:[], searchJobs:[], category:"all", query:"", loaded:false, loading:false, errors:[], lastList:"home", searchRequest:0 };
+let marketSearchTimer;
+const marketCategories = { all:"전체", delivery:"택배·배송", food:"배달", operations:"물류·운영" };
+
+function marketJob(raw, source) {
+  if (!raw || !["coupang", "work24"].includes(source)) return null;
+  const id = String(raw.id || "");
+  if (!(source === "coupang" ? /^\d{1,20}$/ : /^[a-z0-9]{5,30}$/i).test(id)) return null;
+  const url = safeJobUrl(raw.url, source);
+  if (!url || !raw.title) return null;
+  return {
+    id, source, url, title:String(raw.title).slice(0, 200),
+    company:String(raw.company || (source === "coupang" ? "쿠팡 채용" : "고용24")).slice(0, 100),
+    location:String(raw.location || "").slice(0, 120),
+    salary:String(raw.salary || "").slice(0, 100),
+    updated:String(raw.updated || "").slice(0, 40)
+  };
+}
+function marketKey(job) { return job.source + "/" + job.id; }
+function readMarketSaved() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(MARKET_SAVED_KEY) || "[]");
+    return Array.isArray(saved) ? saved.slice(0, 200).map((job) => marketJob(job, job.source)).filter(Boolean) : [];
+  } catch (error) { return []; }
+}
+function isMarketSaved(job) { return readMarketSaved().some((item) => marketKey(item) === marketKey(job)); }
+function toggleMarketSaved(job) {
+  const saved = readMarketSaved();
+  const index = saved.findIndex((item) => marketKey(item) === marketKey(job));
+  if (index >= 0) saved.splice(index, 1);
+  else saved.unshift(job);
+  try {
+    localStorage.setItem(MARKET_SAVED_KEY, JSON.stringify(saved.slice(0, 200)));
+    toast(index >= 0 ? "찜에서 뺐어요." : "찜한 공고에 담았어요.");
+    return true;
+  } catch (error) { toast("이 기기에 저장하지 못했어요."); return false; }
+}
+function marketKind(job) {
+  const title = job.title;
+  if (/운영|모니터링|관리자|관리담당|operation|manager|management|product/i.test(title)) return "operations";
+  if (/배달|라이더|rider|food delivery/i.test(title)) return "food";
+  if (/택배|배송|courier|driver|delivery/i.test(title)) return "delivery";
+  return "operations";
+}
+function marketMatchesCategory(job, category) {
+  if (category === "all") return true;
+  if (category === "food") return /배달|라이더|이츠|food delivery|rider|eats delivery/i.test(job.title);
+  if (category === "delivery") return /택배|배송|courier|delivery driver/i.test(job.title) && marketKind(job) !== "operations";
+  return marketKind(job) === "operations";
+}
+function marketLocation(value) {
+  const cities = [
+    [/Seoul,?\s*South Korea/i, "서울"], [/Gyeonggi[^,]*/, "경기"], [/Incheon,?\s*South Korea/i, "인천"],
+    [/Busan,?\s*South Korea/i, "부산"], [/Daegu,?\s*South Korea/i, "대구"], [/Daejeon,?\s*South Korea/i, "대전"]
+  ];
+  return cities.reduce((name, entry) => name.replace(entry[0], entry[1]), value || "지역 원문 확인");
+}
+function marketUpdated(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("ko-KR", {timeZone:"Asia/Seoul", month:"numeric", day:"numeric"}).format(date);
+}
+function marketSource(job) { return job.source === "coupang" ? "쿠팡 채용" : "고용24"; }
+function marketIllustration(job) {
+  if (/모니터링|현황|tracking|monitor/i.test(job.title)) return "monitor";
+  if (/최적화|전략|기획|optimization|strategy|product/i.test(job.title)) return "planning";
+  if (marketKind(job) === "operations") return "route";
+  return marketKind(job);
+}
+
+// Original category illustrations. All SVG content is static and contains no listing data.
+function marketArt(kind) {
+  const drawings = {
+    delivery: `<path d="M19 64h83" stroke="#a28553" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+      <path d="M25 37h47v23H25z" fill="#fff9e9" stroke="#493c27" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M72 43h15l11 12v5H72z" fill="#f6b83f" stroke="#493c27" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M78 46h8l7 9H78z" fill="#b4d6db" stroke="#493c27" stroke-width="2"/>
+      <path d="M35 43h20v11H35z" fill="#efc57c" stroke="#493c27" stroke-width="1.8"/>
+      <path d="M45 43v5" stroke="#493c27" stroke-width="1.8"/>
+      <circle cx="38" cy="60" r="5.5" fill="#493c27"/><circle cx="83" cy="60" r="5.5" fill="#493c27"/>
+      <circle cx="38" cy="60" r="2" fill="#fff9e9"/><circle cx="83" cy="60" r="2" fill="#fff9e9"/>`,
+    food: `<path d="M18 65h83" stroke="#966d55" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+      <path d="M33 54h35l9-15h9l6 18-5 3H32z" fill="#f38b62" stroke="#49362d" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="m76 40 3-9h8m-54 21-5-8h-6" fill="none" stroke="#49362d" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M30 34h21v15H30z" fill="#fff0c9" stroke="#49362d" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M35 39h11" stroke="#bc7556" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="38" cy="60" r="6" fill="#49362d"/><circle cx="85" cy="60" r="6" fill="#49362d"/>
+      <circle cx="38" cy="60" r="2" fill="#fff0c9"/><circle cx="85" cy="60" r="2" fill="#fff0c9"/>`,
+    planning: `<path d="M23 67h75" stroke="#806745" stroke-width="2" stroke-linecap="round" opacity=".5"/>
+      <path d="M39 25h39a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4H39a4 4 0 0 1-4-4V29a4 4 0 0 1 4-4Z" fill="#fff8e5" stroke="#473a29" stroke-width="2.5"/>
+      <path d="M48 24h21v6H48z" fill="#f2ba47" stroke="#473a29" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M44 54v-6m9 6V43m9 11V39m9 15V35" stroke="#9e7234" stroke-width="4" stroke-linecap="round"/>
+      <path d="m79 48 7-7 6 6 9-10" fill="none" stroke="#473a29" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="101" cy="37" r="3" fill="#f2ba47" stroke="#473a29" stroke-width="1.8"/>`,
+    monitor: `<path d="M20 67h81" stroke="#567b83" stroke-width="2" stroke-linecap="round" opacity=".5"/>
+      <rect x="26" y="27" width="67" height="32" rx="4" fill="#fff9e8" stroke="#35484a" stroke-width="2.5"/>
+      <path d="M32 33h55v19H32z" fill="#b7d8d8" stroke="#35484a" stroke-width="1.8"/>
+      <path d="m38 46 11-6 10 5 14-9 8 4" fill="none" stroke="#426a66" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M55 59v6m10-6v6m-16 0h22" stroke="#35484a" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="73" cy="36" r="3" fill="#f5b94b" stroke="#35484a" stroke-width="1.6"/>`,
+    route: `<path d="m27 32 21-7 23 7 22-7v34l-22 7-23-7-21 7z" fill="#fdf1d4" stroke="#493c2d" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M48 25v34m23-27v34" stroke="#9b825f" stroke-width="2"/>
+      <path d="m35 51 11-6 11 5 13-10 13 3" fill="none" stroke="#c18046" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 4"/>
+      <path d="M82 19a8 8 0 0 0-8 8c0 6 8 13 8 13s8-7 8-13a8 8 0 0 0-8-8z" fill="#f29168" stroke="#493c2d" stroke-width="2.3"/>
+      <circle cx="82" cy="27" r="2.4" fill="#fff4d5" stroke="#493c2d" stroke-width="1.4"/>`,
+    operations: `<path d="M20 65h80" stroke="#557982" stroke-width="2" stroke-linecap="round" opacity=".5"/>
+      <path d="m27 43 18-8 18 8v18l-18 7-18-8z" fill="#f3c779" stroke="#463b31" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="m27 43 18 8 18-8m-18 8v17m-9-29 18 8v7" fill="none" stroke="#463b31" stroke-width="2"/>
+      <path d="m54 28 16-7 16 7v16l-16 7-16-7z" fill="#fff4d8" stroke="#463b31" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="m54 28 16 7 16-7m-16 7v16m-8-27 16 8v6" fill="none" stroke="#463b31" stroke-width="2"/>
+      <path d="m70 51 13-6 13 6v12l-13 5-13-6z" fill="#a2c2bc" stroke="#463b31" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="m70 51 13 6 13-6m-13 6v11" fill="none" stroke="#463b31" stroke-width="2"/>`
+  };
+  const art = element("span", "market-art market-art-" + kind);
+  art.setAttribute("aria-hidden", "true");
+  art.innerHTML = '<svg viewBox="0 0 120 90" focusable="false">' + drawings[kind] + '</svg>';
+  return art;
+}
+function marketFavoriteButton(job) {
+  const button = element("button", "market-heart");
+  button.type = "button";
+  const sync = () => {
+    const saved = isMarketSaved(job);
+    button.setAttribute("aria-pressed", String(saved));
+    button.setAttribute("aria-label", (saved ? "찜 해제 · " : "찜하기 · ") + job.title);
+  };
+  button.append(icon("heart"));
+  sync();
+  button.addEventListener("click", () => {
+    if (!toggleMarketSaved(job)) return;
+    sync();
+    if (state.view === "saved") renderMarketSaved();
+  });
+  return button;
+}
+function marketCard(job) {
+  const row = element("article", "market-card");
+  const link = element("a", "market-card-link");
+  link.href = "#/listing/" + marketKey(job);
+  const kind = marketIllustration(job);
+  const body = element("div", "market-card-body");
+  const top = element("div", "market-card-meta");
+  top.append(element("span", "market-source", marketSource(job)), document.createTextNode(" · " + marketLocation(job.location)));
+  const title = element("h3", "", job.title);
+  const pay = element("p", job.salary ? "market-pay" : "market-pay-unset", job.salary || "급여 원문 확인");
+  const updated = marketUpdated(job.updated);
+  if (updated) pay.append(element("span", "market-date", " · 업데이트 " + updated));
+  body.append(title, top, pay);
+  link.append(marketArt(kind), body);
+  row.append(link, marketFavoriteButton(job));
+  return row;
+}
+function marketSearchUrl(query) {
+  return "https://www.work24.go.kr/wk/a/b/1200/retriveDtlEmpSrchList.do?srcKeyword=" + encodeURIComponent(query || "택배기사");
+}
+function marketEmpty(message, query, saved = false) {
+  const box = element("div", "market-empty");
+  box.append(element("strong", "", message));
+  const help = element("p", "", saved ? "공고 옆 하트를 누르면 이곳에서 다시 볼 수 있어요." : "다른 검색어나 종류를 선택해 보세요.");
+  const link = element("a", "market-empty-link", saved ? "공고 둘러보기 →" : "고용24에서 직접 검색 ↗");
+  link.href = saved ? "#/home" : marketSearchUrl(query);
+  if (!saved) { link.target = "_blank"; link.rel = "noopener noreferrer"; }
+  box.append(help, link);
+  return box;
+}
+function renderMarketList() {
+  const query = market.query.trim().toLocaleLowerCase("ko-KR");
+  const combined = new Map([...market.jobs, ...market.searchJobs].map((job) => [marketKey(job), job]));
+  const matches = Array.from(combined.values()).filter((job) => marketMatchesCategory(job, market.category)
+    && (!query || [job.title, job.company, job.location, marketLocation(job.location), marketSource(job)]
+      .join(" ").toLocaleLowerCase("ko-KR").includes(query)));
+  const list = $("#market-list");
+  list.replaceChildren();
+  $("#market-count").textContent = market.loaded ? matches.length.toLocaleString("ko-KR") + "개" : "";
+  const status = $("#market-status");
+  status.replaceChildren();
+  if (market.loading) { status.textContent = "공개 공고를 불러오는 중이에요."; return; }
+  if (market.errors.length) {
+    status.append(document.createTextNode("일부 공고 출처에 연결하지 못했어요. "));
+    const retry = element("button", "market-retry", "다시 불러오기");
+    retry.type = "button"; retry.addEventListener("click", () => loadMarketJobs(true)); status.append(retry);
+  }
+  if (!matches.length) {
+    const search = query || ({delivery:"택배기사", food:"배달 라이더", operations:"물류 운영"}[market.category] || "택배기사");
+    list.append(marketEmpty(query || market.category !== "all" ? "조건에 맞는 공고가 없어요" : "현재 불러온 공고가 없어요", search));
+    return;
+  }
+  list.append(...matches.map(marketCard));
+}
+function renderMarketSaved() {
+  const list = $("#saved-list");
+  const saved = readMarketSaved();
+  list.replaceChildren(...(saved.length ? saved.map(marketCard) : [marketEmpty("아직 찜한 공고가 없어요", "", true)]));
+}
+async function marketWork24Jobs(keyword) {
+  const data = await fetchJson(aljjaApi("work24/jobs?keyword=" + encodeURIComponent(keyword) + "&employment=1"));
+  if (!Array.isArray(data.jobs)) throw new Error("공고 목록 형식 오류");
+  return data.jobs.map((job) => marketJob(job, "work24"))
+    .filter((job) => job && /택배|배송|배달|라이더|물류|운송|퀵서비스/i.test(job.title));
+}
+async function loadMarketJobs(force = false) {
+  if (market.loading || (market.loaded && !force)) { renderMarketList(); return; }
+  market.loading = true; market.errors = []; renderMarketList();
+  const tasks = [
+    (async () => {
+      if (force || !jobsState.board || Date.now() - jobsState.boardTime > 300000) {
+        jobsState.board = await fetchJson(greenhouseBoard); jobsState.boardTime = Date.now();
+      }
+      return greenhouseJobs(jobsState.board).map((job) => marketJob(job, "coupang")).filter(Boolean);
+    })()
+  ];
+  if (window.ALJJA_WORK24_ENABLED === true) {
+    ["배송", "배달", "물류"].forEach((keyword) => tasks.push(marketWork24Jobs(keyword)));
+  }
+  const results = await Promise.allSettled(tasks);
+  market.errors = results.filter((result) => result.status === "rejected").map(() => true);
+  const unique = new Map();
+  results.filter((result) => result.status === "fulfilled").forEach((result) => {
+    result.value.forEach((job) => unique.set(marketKey(job), job));
+  });
+  market.jobs = Array.from(unique.values()).sort((a, b) => (Date.parse(b.updated) || 0) - (Date.parse(a.updated) || 0));
+  market.loading = false; market.loaded = true;
+  renderMarketList();
+}
+async function marketResolve(source, id) {
+  const key = source + "/" + id;
+  const found = market.jobs.concat(market.searchJobs, readMarketSaved()).find((job) => marketKey(job) === key);
+  if (found) return found;
+  if (source === "coupang") {
+    const data = await fetchJson(greenhouseBoard + "/" + encodeURIComponent(id));
+    return marketJob({id, title:data.title, company:"쿠팡 채용", location:data.location && data.location.name,
+      url:data.absolute_url, updated:data.updated_at}, source);
+  }
+  if (window.ALJJA_WORK24_ENABLED !== true) return null;
+  const data = await fetchJson(aljjaApi("work24/job?id=" + encodeURIComponent(id)));
+  const url = "https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?" +
+    new URLSearchParams({wantedAuthNo:id, infoTypeCd:"VALIDATION", infoTypeGroup:"tb_workinfoworknet"});
+  return marketJob({...data, id, url}, source);
+}
+async function renderMarketDetail() {
+  const match = location.hash.match(/^#\/listing\/(coupang|work24)\/([a-z0-9]{1,30})$/i);
+  const root = $("#listing-detail");
+  if (!match) return;
+  const key = match[1] + "/" + match[2];
+  root.replaceChildren(element("p", "market-status", "공고를 불러오는 중이에요."));
+  let job;
+  try { job = await marketResolve(match[1], match[2]); } catch (error) { job = null; }
+  if (location.hash !== "#/listing/" + key) return;
+  if (!job) { root.replaceChildren(marketEmpty("공고를 불러오지 못했어요", "")); return; }
+  const back = element("a", "market-back");
+  back.href = market.lastList === "saved" ? "#/saved" : "#/home";
+  back.append(icon("back"), document.createTextNode("목록으로"));
+  const head = element("div", "market-detail-head");
+  const identity = element("div");
+  identity.append(element("p", "market-card-meta", marketSource(job) + " · " + marketLocation(job.location)));
+  const title = element("h1", "", job.title); title.id = "listing-title";
+  identity.append(title);
+  head.append(identity, marketFavoriteButton(job));
+  const hero = element("div", "market-detail-hero");
+  hero.append(marketArt(marketIllustration(job)), head);
+  const info = element("div", "market-detail-info");
+  info.append(element("strong", "", job.salary || "급여 원문 확인"), element("span", "", marketLocation(job.location)));
+  const actions = element("div", "market-detail-actions");
+  const original = element("a", "market-primary", "채용 원문 보기 ↗");
+  original.href = job.url; original.target = "_blank"; original.rel = "noopener noreferrer";
+  const compare = element("button", "market-secondary", "비교함에 담기");
+  compare.type = "button";
+  compare.addEventListener("click", () => {
+    const index = !compareOccupied(0) ? 0 : 1;
+    importLiveJobToCompare(job, job.source, index, compare);
+  });
+  actions.append(original, compare);
+  const content = element("section", "market-detail-content");
+  content.append(element("h2", "", "공고 내용"));
+  const description = element("p", "market-description", "공고 내용을 불러오는 중이에요.");
+  content.append(description);
+  if (job.source === "work24") content.append(work24Attribution());
+  root.replaceChildren(back, hero, info, actions, content);
+  try {
+    const text = await fetchLiveJobDescription(job, job.source);
+    description.textContent = text;
+  } catch (error) { description.textContent = "본문을 불러오지 못했어요. 채용 원문 보기에서 확인해 주세요."; }
+}
+function renderMarketRoute(view) {
+  if (view === "home") { market.lastList = "home"; renderMarketList(); loadMarketJobs(); }
+  if (view === "saved") { market.lastList = "saved"; renderMarketSaved(); }
+  if (view === "listing") renderMarketDetail();
+}
+$("#market-query").addEventListener("input", (event) => {
+  market.query = event.target.value;
+  market.searchJobs = [];
+  const request = ++market.searchRequest;
+  clearTimeout(marketSearchTimer);
+  renderMarketList();
+  if (window.ALJJA_WORK24_ENABLED === true && market.query.trim().length >= 2 && market.query.trim().length <= 40) {
+    const query = market.query.trim();
+    marketSearchTimer = setTimeout(async () => {
+      try {
+        const jobs = await marketWork24Jobs(query);
+        if (request === market.searchRequest) { market.searchJobs = jobs; renderMarketList(); }
+      } catch (error) { /* Existing results remain available. */ }
+    }, 450);
+  }
+});
+$$("[data-market-category]").forEach((button) => button.addEventListener("click", () => {
+  market.category = button.dataset.marketCategory;
+  $$("[data-market-category]").forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
+  renderMarketList();
+}));
+window.addEventListener("storage", (event) => {
+  if (event.key !== MARKET_SAVED_KEY) return;
+  if (state.view === "saved") renderMarketSaved();
+  else if (state.view === "home") renderMarketList();
+  else if (state.view === "listing") renderMarketDetail();
+});
+renderMarketRoute(state.view);
