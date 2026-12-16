@@ -13,6 +13,11 @@ let robotsCache = null;
 let inFlight = 0;
 let indexCache = null;
 let sourceBackoff = {until:0, reason:'SOURCE_UNAVAILABLE'};
+let fuelCache = null;
+let fuelPending = null;
+let fuelRetryAt = 0;
+let fuelFailure = 'KEY_MISSING';
+let publicFuelCache = null;
 const types = {html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',
   json:'application/json; charset=utf-8',svg:'image/svg+xml',png:'image/png',webmanifest:'application/manifest+json'};
 
@@ -22,6 +27,73 @@ function json(data, status = 200, headers = {}) {
 }
 function kstDate() { return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); }
 function kstNow() { return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 16) + '+09:00'; }
+export function parseFuelPrices(xml) {
+  if (!/<RESULT(?:\s[^>]*)?>/i.test(xml) || /<!DOCTYPE|<!ENTITY/i.test(xml)) throw new Error('Invalid fuel response');
+  const prices = {};
+  for (const match of xml.matchAll(/<OIL(?:\s[^>]*)?>([\s\S]*?)<\/OIL>/gi)) {
+    const value = tag => (match[1].match(new RegExp('<' + tag + '>([^<]*)</' + tag + '>', 'i'))?.[1] || '').trim();
+    const product = value('PRODCD'), date = value('TRADE_DT'), price = Number(value('PRICE'));
+    if (['B027','D047','K015'].includes(product) && /^\d{8}$/.test(date) && Number.isFinite(price) && price > 0 && price < 10000) {
+      prices[product] = {price, date};
+    }
+  }
+  if (!Object.keys(prices).length) throw new Error('Missing fuel prices');
+  return prices;
+}
+function fuelSnapshot() {
+  return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(ASSETS['fuel-prices.json']), c => c.charCodeAt(0)))).prices;
+}
+async function publicFuelSnapshot() {
+  if (publicFuelCache && Date.now() < publicFuelCache.until) return publicFuelCache.prices;
+  let prices = fuelSnapshot();
+  try {
+    const url = 'https://raw.githubusercontent.com/kangdongwon134001/delivery-fit-check/refs/heads/main/aljja/fuel-prices.json?v=' + Math.floor(Date.now() / 300000);
+    const response = await fetch(url, {signal:AbortSignal.timeout(4000)});
+    if (!response.ok) throw new Error('Snapshot unavailable');
+    const data = await response.json();
+    const valid = {};
+    for (const code of ['B027','D047','K015']) {
+      const item = data.prices?.[code];
+      if (item && Number.isFinite(item.price) && item.price > 0 && item.price < 10000 && /^\d{8}$/.test(item.date || '')) {
+        valid[code] = {price:item.price, date:item.date};
+      }
+    }
+    if (Object.keys(valid).length === 3) prices = valid;
+  } catch {}
+  publicFuelCache = {prices, until:Date.now() + 300000};
+  return prices;
+}
+async function fuelPrices(env, ctx, origin) {
+  const cacheUrl = new URL('/__aljja_cache/opinet-v1', origin).href;
+  const edge = typeof caches !== 'undefined' && caches.default;
+  if (fuelCache && Date.now() < fuelCache.until) return fuelCache.data;
+  if (edge) {
+    try { const hit = await edge.match(cacheUrl); if (hit) return await hit.json(); } catch {}
+  }
+  if (!env.OPINET_API_KEY || Date.now() < fuelRetryAt) return {prices:await publicFuelSnapshot(), mode:'snapshot', reason:env.OPINET_API_KEY ? fuelFailure : 'KEY_MISSING'};
+  if (!fuelPending) fuelPending = (async () => {
+    let failure = 'SOURCE_CONNECTION';
+    try {
+      const url = new URL('https://www.opinet.co.kr/api/avgAllPrice.do');
+      url.search = new URLSearchParams({out:'xml', certkey:env.OPINET_API_KEY});
+      const response = await fetch(url, {redirect:'error', signal:AbortSignal.timeout(7000)});
+      if (!response.ok) { failure = 'SOURCE_HTTP_' + response.status; throw new Error('Fuel source unavailable'); }
+      failure = 'SOURCE_SCHEMA';
+      const xml = await response.text();
+      if (xml.length > 2000000) throw new Error('Fuel response too large');
+      const data = {prices:parseFuelPrices(xml), mode:'live'};
+      fuelCache = {data, until:Date.now() + 1800000};
+      if (edge) ctx.waitUntil(edge.put(cacheUrl, new Response(JSON.stringify(data), {headers:{
+        'Content-Type':types.json, 'Cache-Control':'public, max-age=1800'}})).catch(() => {}));
+      return data;
+    } catch {
+      fuelFailure = failure;
+      fuelRetryAt = Date.now() + 300000;
+      return {prices:await publicFuelSnapshot(), mode:'snapshot', reason:failure};
+    } finally { fuelPending = null; }
+  })();
+  return await fuelPending;
+}
 function decodeText(s) {
   const names = {amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' '};
   return s.replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (all, key) => {
@@ -162,7 +234,7 @@ function cors(request) {
   if (origin !== own && origin !== GITHUB_ORIGIN) return null;
   return {'Access-Control-Allow-Origin':origin, Vary:'Origin'};
 }
-async function publicApi(request, ctx) {
+async function publicApi(request, env, ctx) {
   const headers = cors(request);
   if (headers === null) return json({error:'허용되지 않은 출처예요.'}, 403);
   if (request.method === 'OPTIONS') {
@@ -174,7 +246,8 @@ async function publicApi(request, ctx) {
   }
   if (request.method !== 'GET') return json({error:'GET만 지원해요.'}, 405, headers);
   const url = new URL(request.url);
-  if (url.pathname === '/api/status') return json({publicSearch:true, work24:false, opinet:false}, 200, headers);
+  if (url.pathname === '/api/status') return json({publicSearch:true, work24:false, opinet:!!env.OPINET_API_KEY}, 200, headers);
+  if (url.pathname === '/api/opinet/prices') return json(await fuelPrices(env, ctx, url.origin), 200, headers);
   if (url.pathname !== '/api/public-notices') return json({error:'찾을 수 없어요.'}, 404, headers);
   const latest = url.searchParams.get('mode') === 'latest';
   const keyword = (url.searchParams.get('keyword') || '').trim();
@@ -217,10 +290,10 @@ async function publicApi(request, ctx) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith('/api/')) return publicApi(request, ctx);
+    if (url.pathname.startsWith('/api/')) return publicApi(request, env || {}, ctx);
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', {status:405});
     if (url.pathname === '/runtime-config.js') return new Response(
-      'window.ALJJA_API_BASE="";window.ALJJA_WORK24_ENABLED=false;window.ALJJA_OPINET_ENABLED=false;window.ALJJA_PUBLIC_SEARCH_ENABLED=true;',
+      'window.ALJJA_API_BASE="";window.ALJJA_WORK24_ENABLED=false;window.ALJJA_OPINET_ENABLED=true;window.ALJJA_PUBLIC_SEARCH_ENABLED=true;',
       {headers:{'Content-Type':types.js,'Cache-Control':'no-store'}});
     const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
     if (!Object.hasOwn(ASSETS, name)) return new Response('Not found', {status:404});

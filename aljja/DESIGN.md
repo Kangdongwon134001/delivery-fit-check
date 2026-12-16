@@ -25,3 +25,7 @@
 2026년 12월 17일 공개 브라우저에서 15개 공고와 집배원 검색 11개를 확인했다. 검색어와 공고 수는 자료 갱신에 따라 달라진다. 공개 서버의 직접 연결은 실패했고 색인 검색, 찜, 원문 이동, 비교 화면을 확인했다. [운영 기록](OPERATIONS.md)과 [검색 서버 시험](edge-worker/README.md)에 재현 방법을 정리했다.
 
 정기 실행 상태는 [GitHub Actions](https://github.com/kangdongwon134001/delivery-fit-check/actions/workflows/update-public-notices.yml)에서 확인한다. 검색 실패가 반복되면 원문 접근과 검색 양식 변경을 점검한다. 상용 운영 전에는 출처별 이용 조건, 지속적인 요청 제한, 장애 알림을 추가로 검토한다.
+
+## 오피넷 유가 조회
+
+검색 서버의 `/api/opinet/prices`는 `OPINET_API_KEY` 비밀 환경변수로 전국 평균가를 조회한다. 직접 조회가 실패하면 GitHub Actions가 6시간마다 갱신을 시도하는 게시 자료를 사용한다. 키는 응답과 저장소에 포함하지 않는다. 응답의 `mode`로 조회 자료와 게시 자료를 구분한다.

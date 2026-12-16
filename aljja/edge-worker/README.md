@@ -14,3 +14,7 @@ node --test test.mjs
 `dist/index.js`는 정적 화면 파일을 포함한 Worker ES 모듈입니다. `/api/status`와 `/api/public-notices?mode=latest`, `/api/public-notices?keyword=집배원`을 처리합니다. 사이트의 공개 검색 응답만 제공하며 인증키는 사용하지 않습니다. 검색 출처와 요청량 제한은 `index.js`에 있습니다. 제한은 Worker 인스턴스 단위여서 상용 운영 전 별도 모니터링과 지속적인 요청 제한이 필요합니다.
 
 민간 채용 사이트의 자동 수집은 포함하지 않습니다. 해당 사이트의 이용 조건과 연동 권한을 확인한 뒤 별도로 연결해야 합니다.
+
+## 오피넷 유가 조회
+
+검색 서버의 `/api/opinet/prices`는 `OPINET_API_KEY` 비밀 환경변수로 전국 평균가를 조회한다. 직접 조회가 실패하면 GitHub Actions가 6시간마다 갱신을 시도하는 게시 자료를 사용한다. 키는 응답과 저장소에 포함하지 않는다. 응답의 `mode`로 조회 자료와 게시 자료를 구분한다.

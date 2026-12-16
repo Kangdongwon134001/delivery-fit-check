@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker, {parseNotices, robotsAllows} from './dist/index.js';
+import worker, {parseNotices, robotsAllows, parseFuelPrices} from './dist/index.js';
 
 const row = (id, title, date='2026-12-24') => `<tr><td>1</td><td><a href="javascript:fn_apmView('020', '${id}')">${title}</a></td><td>수원우체국</td><td>2026-12-16</td><td>${date}</td><td>1</td></tr>`;
 test('parses public metadata and excludes expired or unrelated roles', () => {
@@ -45,4 +45,27 @@ test('falls back to the verified index when the source refuses access', async ()
     assert.equal(data.complete, false); assert.equal(data.jobs[0].stale, true);
   } finally { globalThis.fetch = original; }
 });
-
+test('validates fuel prices and rejects unsafe XML', () => {
+  const xml = '<RESULT><OIL><PRODCD>D047</PRODCD><TRADE_DT>20261217</TRADE_DT><PRICE>1800.5</PRICE></OIL></RESULT>';
+  assert.deepEqual(parseFuelPrices(xml), {D047:{price:1800.5,date:'20261217'}});
+  assert.throws(() => parseFuelPrices('<!DOCTYPE x><RESULT/>'));
+  assert.throws(() => parseFuelPrices('<RESULT><OIL><PRICE>NaN</PRICE></OIL></RESULT>'));
+});
+test('uses the dated snapshot without a configured key and keeps the key server-side', async () => {
+  const request = new Request('https://example.test/api/opinet/prices');
+  const ctx = {waitUntil() {}};
+  const original = globalThis.fetch;
+  globalThis.fetch = async url => {
+    if (String(url).includes('raw.githubusercontent.com')) throw new Error('Offline');
+    assert.equal(new URL(url).hostname, 'www.opinet.co.kr');
+    assert.equal(new URL(url).searchParams.get('certkey'), 'test-secret');
+    return new Response('<RESULT><OIL><PRODCD>B027</PRODCD><TRADE_DT>20261217</TRADE_DT><PRICE>1800</PRICE></OIL></RESULT>');
+  };
+  try {
+    const fallback = await (await worker.fetch(request, {}, ctx)).json();
+    assert.equal(fallback.mode, 'snapshot'); assert.ok(fallback.prices.B027.date);
+    const response = await worker.fetch(request, {OPINET_API_KEY:'test-secret'}, ctx);
+    const text = await response.text();
+    assert.equal(JSON.parse(text).mode, 'live'); assert.ok(!text.includes('test-secret'));
+  } finally { globalThis.fetch = original; }
+});

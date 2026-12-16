@@ -437,7 +437,7 @@ function compareFuelView(index) {
         if (!item || !Number.isFinite(item.price) || !/^\d{8}$/.test(item.date)) throw new Error("가격 형식 오류");
         if (fuel.product !== product) { toast("유종이 바뀌었어요. 다시 조회해 주세요."); return; }
         if (fields.price.value && !await confirmAction("단가를 바꿀까요?", "입력한 단가가 오피넷 전국 평균가로 바뀌어요.", "평균가 적용")) return;
-        fuel.price = String(item.price); fuel.date = item.date; fuel.source = live ? "live" : "snapshot"; fields.price.value = fuel.price;
+        fuel.price = String(item.price); fuel.date = item.date; fuel.source = live && data.mode !== "snapshot" ? "live" : "snapshot"; fields.price.value = fuel.price;
         persistComparison(); update();
       } catch (error) { toast("평균가를 불러오지 못했어요. 단가를 직접 입력할 수 있어요."); }
       finally { fetchPrice.disabled = false; }
