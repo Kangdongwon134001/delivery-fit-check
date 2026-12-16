@@ -1,7 +1,8 @@
 const ASSETS = __ALJJA_ASSET_MAP__;
 const SOURCE = 'https://www.gojobs.go.kr';
 const LIST = SOURCE + '/apmList.do';
-const SNAPSHOT = 'https://raw.githubusercontent.com/kangdongwon134001/delivery-fit-check/main/aljja/public-notices.json';
+const SNAPSHOT = 'https://raw.githubusercontent.com/kangdongwon134001/delivery-fit-check/refs/heads/main/aljja/public-notices.json';
+function snapshotUrl() { return SNAPSHOT + '?v=' + Math.floor(Date.now() / 300000); }
 const GITHUB_ORIGIN = 'https://kangdongwon134001.github.io';
 const AGENT = 'AljjaNoticeSearch/2.0 (+https://kangdongwon134001.github.io/delivery-fit-check/aljja/)';
 const ROLE = /집배원|소포\s*배달원|택배\s*기사|배송\s*기사|배달\s*기사|납품\s*기사|배송원|배달원|택배원|납품운전원/;
@@ -136,7 +137,7 @@ async function indexedSearch(keyword, latest, sourceError) {
   if (!indexCache || Date.now() - indexCache.time > 300000) {
     let data;
     try {
-      const response = await fetch(SNAPSHOT, {signal:AbortSignal.timeout(4000)});
+      const response = await fetch(snapshotUrl(), {signal:AbortSignal.timeout(4000)});
       if (!response.ok) throw new Error('Index unavailable');
       data = await response.json();
       if (!Array.isArray(data.jobs) || !data.checkedAt) throw new Error('Invalid index');
@@ -225,7 +226,7 @@ export default {
     if (!Object.hasOwn(ASSETS, name)) return new Response('Not found', {status:404});
     if (name === 'public-notices.json') {
       try {
-        const response = await fetch(SNAPSHOT, {signal:AbortSignal.timeout(6000)});
+        const response = await fetch(snapshotUrl(), {signal:AbortSignal.timeout(6000)});
         if (response.ok) return new Response(await response.text(), {headers:{'Content-Type':types.json,'Cache-Control':'no-store'}});
       } catch {}
     }
