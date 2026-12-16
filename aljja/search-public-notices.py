@@ -76,10 +76,22 @@ def date_value(value):
     return ''
 
 
+def open_public(req, timeout=12, attempts=3):
+    """Retry transient network failures without changing the requested source."""
+    for attempt in range(attempts):
+        try:
+            return request.urlopen(req, timeout=timeout)
+        except (TimeoutError, ConnectionError, error.URLError) as exc:
+            # HTTP errors describe a response from the source, so do not retry them.
+            if isinstance(exc, error.HTTPError) or attempt + 1 == attempts:
+                raise
+            time.sleep(2 ** (attempt + 1))
+
+
 @lru_cache(maxsize=2)
 def public_robots(hour):
     robots = robotparser.RobotFileParser()
-    with request.urlopen(request.Request(BASE + '/robots.txt', headers={'User-Agent': AGENT}), timeout=8) as response:
+    with open_public(request.Request(BASE + '/robots.txt', headers={'User-Agent': AGENT}), timeout=15) as response:
         robots.parse(response.read(256_000).decode('utf-8', errors='replace').splitlines())
     return robots
 
@@ -99,7 +111,7 @@ def search_page(keyword, page, attempts=2):
     req = request.Request(url, headers={'User-Agent': AGENT, 'Accept': 'text/html'})
     for attempt in range(attempts):
         try:
-            with request.urlopen(req, timeout=10) as response:
+            with open_public(req, timeout=12, attempts=1) as response:
                 if response.status != 200:
                     raise RuntimeError('Unexpected response from public notice search')
                 html = response.read(2_000_000).decode('utf-8', errors='replace')

@@ -14,6 +14,22 @@ spec.loader.exec_module(search)
 
 
 class PublicSearchTests(unittest.TestCase):
+    def test_transient_network_failure_retried(self):
+        with patch.object(search.request, 'urlopen', side_effect=[TimeoutError('timeout'), 'response']) as open_url, \
+             patch.object(search.time, 'sleep') as sleep:
+            self.assertEqual(search.open_public('https://example.org'), 'response')
+        self.assertEqual(open_url.call_count, 2)
+        sleep.assert_called_once_with(2)
+
+    def test_http_denial_not_retried(self):
+        denied = search.error.HTTPError('https://example.org', 403, 'Forbidden', {}, None)
+        with patch.object(search.request, 'urlopen', side_effect=denied) as open_url, \
+             patch.object(search.time, 'sleep') as sleep:
+            with self.assertRaises(search.error.HTTPError):
+                search.open_public('https://example.org')
+        self.assertEqual(open_url.call_count, 1)
+        sleep.assert_not_called()
+
     def test_partial_refresh_preserves_and_marks_older_results(self):
         with TemporaryDirectory() as directory:
             output = Path(directory) / 'index.json'
