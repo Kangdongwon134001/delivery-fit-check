@@ -71,5 +71,5 @@ HTTPS 서버를 별도로 운영할 권한과 키가 있다면 이 폴더의 `Do
 
 ## 배포 파일
 
-index.html, styles.css, market.css, app.js, market.js, jobs.js, research.js, compare.js, runtime-config.js, manifest.webmanifest, sw.js와 아이콘 파일을 같은 폴더에 배치합니다. GitHub Pages에서는 별도 빌드 없이 실행됩니다. make-icons.py는 아이콘을 다시 만들 때 사용하는 개발용 파일입니다.
+index.html, styles.css, app.js, jobs.js, research.js, compare.js, runtime-config.js, manifest.webmanifest, sw.js와 아이콘 파일을 같은 폴더에 배치합니다. GitHub Pages에서는 별도 빌드 없이 실행됩니다. 화면 소스를 수정한 뒤에는 `python build-market.py`로 jobs.js와 styles.css를 다시 만듭니다. 편집할 원본은 jobs-core.js, market.js, styles-core.css, market.css입니다. make-icons.py는 아이콘을 다시 만들 때 사용하는 개발용 파일입니다.
 
