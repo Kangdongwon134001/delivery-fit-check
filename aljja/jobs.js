@@ -488,8 +488,9 @@ async function loadMarketJobs(force = false) {
   market.jobs = Array.from(unique.values()).sort((a, b) => (Date.parse(b.updated) || 0) - (Date.parse(a.updated) || 0));
   market.loading = false; market.loaded = true;
   const indexNote = $("#market-index-note");
+  const delayed = market.checkedAt && Date.now() - Date.parse(market.checkedAt) > 36 * 3600000;
   if (indexNote) indexNote.textContent = market.checkedAt
-    ? "공공 공고 자동 검색 · " + market.checkedAt.replace("T", " ").slice(0, 16) + " 기준"
+    ? "공공 공고 자동 검색 · " + market.checkedAt.replace("T", " ").slice(0, 16) + " 기준" + (delayed ? " · 갱신 지연" : "")
     : "공공 공고 검색 결과를 불러오지 못했어요.";
   renderMarketList();
 }

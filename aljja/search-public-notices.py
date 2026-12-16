@@ -77,13 +77,16 @@ def date_value(value):
 
 
 @lru_cache(maxsize=2)
-def check_public_search(hour=None):
-    if hour is None:
-        return check_public_search(int(time.monotonic() // 3600))
+def public_robots(hour):
     robots = robotparser.RobotFileParser()
     with request.urlopen(request.Request(BASE + '/robots.txt', headers={'User-Agent': AGENT}), timeout=8) as response:
         robots.parse(response.read(256_000).decode('utf-8', errors='replace').splitlines())
-    if not robots.can_fetch(AGENT, LIST):
+    return robots
+
+
+def check_public_search(url=LIST):
+    robots = public_robots(int(time.monotonic() // 3600))
+    if not robots.can_fetch(AGENT, url):
         raise RuntimeError('Public notice search is disallowed by robots.txt')
     return True
 
@@ -92,6 +95,7 @@ def search_page(keyword, page, attempts=2):
     form = {'menuNo': '401', 'selMenuNo': '400', 'searchJobsecode': '020',
             'searchKeyword': keyword, 'pageIndex': str(page)}
     url = LIST + '?' + parse.urlencode(form)
+    check_public_search(url)
     req = request.Request(url, headers={'User-Agent': AGENT, 'Accept': 'text/html'})
     for attempt in range(attempts):
         try:
