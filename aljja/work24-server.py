@@ -187,8 +187,10 @@ def _search_saramin():
             link = "https://www.saramin.co.kr/zf_user/jobs/relay/view?" + urlencode({
                 "rec_idx": job_id, "utm_source": "job-search-api", "utm_medium": "api",
                 "utm_campaign": "saramin-job-search-api"})
+            company = item.get("company") or {}
+            company_name = (company.get("detail") or {}).get("name") or company.get("name") or ""
             jobs[job_id] = {
-                "id": job_id, "title": title[:200], "company": str((item.get("company") or {}).get("name") or "")[:100],
+                "id": job_id, "title": title[:200], "company": str(company_name)[:100],
                 "location": str(((item.get("position") or {}).get("location") or {}).get("name") or "")[:120],
                 "salary": str((item.get("salary") or {}).get("name") or "")[:100], "url": link,
                 "updated": datetime.fromtimestamp(published, timezone.utc).date().isoformat() if 0 < published < 253402214400 else "",

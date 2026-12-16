@@ -35,7 +35,7 @@ function marketJob(raw, source) {
   if (!url || !raw.title) return null;
   return {
     id, source, url, title:String(raw.title).slice(0, 200),
-    company:String(raw.company || (source === "coupang" ? "쿠팡 채용" : source === "public" ? "정책브리핑" : "고용24")).slice(0, 100),
+    company:String(raw.company || (source === "coupang" ? "쿠팡 채용" : source === "public" ? "정책브리핑" : "회사명 미확인")).slice(0, 100),
     location:String(raw.location || "").slice(0, 120),
     locationSource:raw.locationSource === "notice" ? "notice" : "title",
     salary:String(raw.salary || "").slice(0, 100),

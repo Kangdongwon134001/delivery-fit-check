@@ -118,7 +118,7 @@ export function parseSaramin(data, today = Date.now()) {
     if (closeType === '1' && expires > 0 && expires * 1000 < today) return [];
     url.search = new URLSearchParams({rec_idx:id, utm_source:'job-search-api', utm_medium:'api', utm_campaign:'saramin-job-search-api'});
     const published = Number(item['posting-timestamp']);
-    return [{id, title:title.slice(0,200), company:String(item.company?.name || '').slice(0,100),
+    return [{id, title:title.slice(0,200), company:String(item.company?.detail?.name || item.company?.name || '').slice(0,100),
       location:String(item.position?.location?.name || '').slice(0,120), salary:String(item.salary?.name || '').slice(0,100),
       url:url.href, updated:published > 0 && published < 253402214400 ? new Date(published * 1000).toISOString().slice(0,10) : '',
       deadline:closeType === '1' && expires > 0 && expires < 253402214400

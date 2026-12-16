@@ -83,10 +83,11 @@ test('parses only delivery roles and validates Work24 detail identifiers', () =>
 
 test('checks Saramin active jobs and original links, with no key exposed', async () => {
   const job = {id:'1234', active:1, url:'http://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=1234',
-    company:{name:'배송회사'}, position:{title:'택배기사', location:{name:'서울'}}, salary:{name:'3,000~4,000만원'}, 'close-type':{code:'2'}};
+    company:{detail:{name:'배송회사'}}, position:{title:'택배기사', location:{name:'서울'}}, salary:{name:'3,000~4,000만원'}, 'close-type':{code:'2'}};
   const data = {jobs:{job:[job, {...job, id:'1235', active:0}, {...job, id:'1236', url:'https://evil.test/'},
     {...job, id:'1237', position:{title:'배송기사 운영'}}]}};
   assert.equal(parseSaramin(data).length, 1);
+  assert.equal(parseSaramin(data)[0].company, '배송회사');
   assert.throws(() => parseSaramin({result:{code:2}}));
   const call = env => worker.fetch(new Request('https://example.test/api/saramin/jobs'), env, {waitUntil(){}});
   assert.equal((await call({})).status, 503);
