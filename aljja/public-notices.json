@@ -1,6 +1,8 @@
 {
-  "checkedAt": "2026-12-17T00:45+09:00",
+  "checkedAt": "2026-12-17T01:16+09:00",
   "source": "인사혁신처 나라일터 채용정보",
+  "complete": true,
+  "lastCompleteAt": "2026-12-17T01:16+09:00",
   "jobs": [
     {
       "id": "402294",
@@ -9,7 +11,9 @@
       "location": "이천 지역",
       "published": "2026-12-16",
       "deadline": "2026-12-24",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402294"
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402294",
+      "seenAt": "2026-12-17T01:16+09:00",
+      "stale": false
     },
     {
       "id": "402263",
@@ -18,7 +22,9 @@
       "location": "아산 지역",
       "published": "2026-12-16",
       "deadline": "2026-12-22",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402263"
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402263",
+      "seenAt": "2026-12-17T01:16+09:00",
+      "stale": false
     },
     {
       "id": "402239",
@@ -27,7 +33,9 @@
       "location": "청양 지역",
       "published": "2026-12-16",
       "deadline": "2026-12-24",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402239"
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402239",
+      "seenAt": "2026-12-17T01:16+09:00",
+      "stale": false
     },
     {
       "id": "402215",
@@ -36,7 +44,9 @@
       "location": "포천 지역",
       "published": "2026-12-15",
       "deadline": "2026-12-22",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402215"
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402215",
+      "seenAt": "2026-12-17T01:16+09:00",
+      "stale": false
     },
     {
       "id": "402207",
@@ -45,7 +55,9 @@
       "location": "포천 지역",
       "published": "2026-12-15",
       "deadline": "2026-12-22",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402207"
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402207",
+      "seenAt": "2026-12-17T01:16+09:00",
+      "stale": false
     },
     {
       "id": "402115",
@@ -54,7 +66,9 @@
       "location": "해남 지역",
       "published": "2026-12-14",
       "deadline": "2026-12-21",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402115"
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402115",
+      "seenAt": "2026-12-17T01:16+09:00",
+      "stale": false
     },
     {
       "id": "402083",
@@ -63,7 +77,9 @@
       "location": "평창 지역",
       "published": "2026-12-14",
       "deadline": "2026-12-22",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402083"
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402083",
+      "seenAt": "2026-12-17T01:16+09:00",
+      "stale": false
     },
     {
       "id": "402037",
@@ -72,7 +88,9 @@
       "location": "여주 지역",
       "published": "2026-12-14",
       "deadline": "2026-12-23",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402037"
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402037",
+      "seenAt": "2026-12-17T01:16+09:00",
+      "stale": false
     },
     {
       "id": "402021",
@@ -81,7 +99,9 @@
       "location": "평택 지역",
       "published": "2026-12-14",
       "deadline": "2026-12-23",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402021"
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402021",
+      "seenAt": "2026-12-17T01:16+09:00",
+      "stale": false
     },
     {
       "id": "401725",
@@ -90,7 +110,9 @@
       "location": "서천 지역",
       "published": "2026-12-14",
       "deadline": "2026-12-21",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401725"
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401725",
+      "seenAt": "2026-12-17T01:16+09:00",
+      "stale": false
     },
     {
       "id": "401918",
@@ -99,7 +121,9 @@
       "location": "거창 지역",
       "published": "2026-12-11",
       "deadline": "2026-12-18",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401918"
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401918",
+      "seenAt": "2026-12-17T01:16+09:00",
+      "stale": false
     },
     {
       "id": "401829",
@@ -108,7 +132,9 @@
       "location": "공주 지역",
       "published": "2026-12-10",
       "deadline": "2026-12-17",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401829"
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401829",
+      "seenAt": "2026-12-17T01:16+09:00",
+      "stale": false
     },
     {
       "id": "401824",
@@ -117,7 +143,9 @@
       "location": "공주 지역",
       "published": "2026-12-10",
       "deadline": "2026-12-17",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401824"
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401824",
+      "seenAt": "2026-12-17T01:16+09:00",
+      "stale": false
     },
     {
       "id": "401814",
@@ -126,7 +154,9 @@
       "location": "인천 지역",
       "published": "2026-12-10",
       "deadline": "2026-12-17",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401814"
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401814",
+      "seenAt": "2026-12-17T01:16+09:00",
+      "stale": false
     },
     {
       "id": "401731",
@@ -135,7 +165,9 @@
       "location": "금산 지역",
       "published": "2026-12-10",
       "deadline": "2026-12-17",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401731"
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401731",
+      "seenAt": "2026-12-17T01:16+09:00",
+      "stale": false
     }
   ]
 }
