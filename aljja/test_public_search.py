@@ -40,7 +40,7 @@ class PublicSearchTests(unittest.TestCase):
                 if keyword == '배송기사': raise OSError('temporary failure')
                 return [(['서울 집배원 채용', '서울우체국', '2026-12-16', '2099-12-24'], '/apmView.do?empmnsn=123')]
             with patch.object(search, 'OUTPUT', output), patch.object(search, 'KEYWORDS', ('집배원','배송기사')), \
-                 patch.object(search, 'check_public_search'), patch.object(search, 'search_page', side_effect=search_page), \
+                 patch.object(search, 'check_public_search'), patch.object(search, 'enrich_locations'), patch.object(search, 'search_page', side_effect=search_page), \
                  patch.object(search.time, 'sleep'):
                 search.main()
             result = json.loads(output.read_text(encoding='utf-8'))
@@ -48,6 +48,12 @@ class PublicSearchTests(unittest.TestCase):
             self.assertEqual(result['lastCompleteAt'], '2026-12-16T00:00+09:00')
             self.assertTrue(next(job for job in result['jobs'] if job['id'] == '555')['stale'])
             self.assertFalse(next(job for job in result['jobs'] if job['id'] == '123')['stale'])
+
+    def test_location_uses_labelled_detail_field(self):
+        parser = search.NoticeLocation()
+        parser.feed('<table><tr><th>근무지역</th><td>경기도 이천시</td></tr>'
+                    '<tr><th>기관명</th><td>다른 기관</td></tr></table>')
+        self.assertEqual(parser.location, '경기도 이천시')
     def test_parse_public_list(self):
         parser = search.NoticeTable()
         parser.feed("""<table id="apmTbl"><tr><td>1</td>

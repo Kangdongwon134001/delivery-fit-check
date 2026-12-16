@@ -561,6 +561,11 @@ body { background: #faf9f6; }
 .market-heart[aria-pressed="true"] { color: #946400; }
 .market-heart[aria-pressed="true"] .icon { fill: #ffcc3e; stroke: #946400; }
 .market-source-note { margin: 22px 2px 0; color: #73776c; font-size: 13px; }
+.market-context { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; margin: 0 0 20px; border: 1px solid #e9d699; background: #fff8e4; border-radius: 12px; }
+.market-context strong { color: #443500; font-size: 15px; }
+.market-context p, .market-public-note { margin: 3px 0 0; color: #666a5e; font-size: 13px; line-height: 1.5; }
+.market-context a { flex: 0 0 auto; color: #624700; font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.market-public-note { margin: 0 0 8px; }
 .market-source-note strong { display: block; color: #55594c; font-size: 14px; margin-bottom: 5px; }
 .market-source-note div { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .market-source-note a, .market-empty-link, .market-back { color: #705400; text-decoration: underline; text-underline-offset: 3px; }

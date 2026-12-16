@@ -67,6 +67,63 @@ class NoticeTable(HTMLParser):
             self.in_table = False
 
 
+class NoticeLocation(HTMLParser):
+    """Read only the labelled work location from a public detail page."""
+    def __init__(self):
+        super().__init__()
+        self.row, self.cell, self.location = None, None, ''
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'tr':
+            self.row, self.cell = [], None
+        elif tag in ('th', 'td') and self.row is not None:
+            self.cell = []
+
+    def handle_data(self, data):
+        if self.cell is not None:
+            self.cell.append(data)
+
+    def handle_endtag(self, tag):
+        if tag in ('th', 'td') and self.cell is not None and self.row is not None:
+            self.row.append(' '.join(''.join(self.cell).split()))
+            self.cell = None
+        elif tag == 'tr' and self.row is not None:
+            if len(self.row) >= 2 and self.row[0] == '근무지역':
+                value = self.row[1]
+                if re.fullmatch(r'[가-힣0-9 .·,()/~-]{2,80}', value):
+                    self.location = value
+            self.row, self.cell = None, None
+
+
+def enrich_locations(notices, previous, now):
+    """Refresh a bounded number of detail fields; retain verified values on failure."""
+    deadline = time.monotonic() + 90
+    for item in notices.values():
+        old = previous.get(item['id'], {})
+        if old.get('locationSource') == 'notice':
+            item.update({key: old[key] for key in ('location', 'locationSource', 'locationCheckedAt') if key in old})
+            try:
+                checked = datetime.fromisoformat(old['locationCheckedAt'])
+                if now - checked < timedelta(hours=24):
+                    continue
+            except (KeyError, ValueError, TypeError):
+                pass
+        if time.monotonic() >= deadline:
+            continue
+        try:
+            check_public_search(item['url'])
+            req = request.Request(item['url'], headers={'User-Agent': AGENT, 'Accept': 'text/html'})
+            with open_public(req, timeout=8, attempts=1) as response:
+                parser = NoticeLocation()
+                parser.feed(response.read(2_000_000).decode('utf-8', errors='replace'))
+            if parser.location:
+                item.update(location=parser.location, locationSource='notice',
+                            locationCheckedAt=now.isoformat(timespec='minutes'))
+        except (OSError, ValueError, RuntimeError):
+            pass
+        time.sleep(2)
+
+
 def date_value(value):
     for fmt in ('%Y-%m-%d', '%Y.%m.%d'):
         try:
@@ -139,6 +196,7 @@ def collect_notices(rows, today):
         notices.append({
             'id': link.rsplit('=', 1)[1], 'title': title[:200], 'company': company[:100],
             'location': (city.group(1) + ' 지역') if city else '지역 원문 확인',
+            'locationSource': 'title',
             'published': published, 'deadline': deadline, 'url': BASE + link
         })
     return notices
@@ -163,6 +221,7 @@ def main():
     now = datetime.now(KST)
     today = now.date()
     check_public_search()
+    previous = json.loads(OUTPUT.read_text(encoding='utf-8')) if OUTPUT.exists() else {}
     notices = {}
     failed = []
     for keyword in KEYWORDS:
@@ -184,9 +243,9 @@ def main():
 
     if failed and not notices:
         raise RuntimeError('No matching notices found; keeping the previous index')
+    enrich_locations(notices, {item['id']: item for item in previous.get('jobs', [])}, now)
     previous_complete = ''
     if failed and OUTPUT.exists():
-        previous = json.loads(OUTPUT.read_text(encoding='utf-8'))
         previous_complete = previous.get('lastCompleteAt') or (previous.get('checkedAt', '') if previous.get('complete', True) else '')
         for item in previous.get('jobs', []):
             if (item.get('id') not in notices and item.get('deadline', '') >= today.isoformat()

@@ -11,12 +11,12 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=22">
-  <script src="runtime-config.js?v=22" defer></script>
-  <script src="app.js?v=22" defer></script>
-  <script src="jobs.js?v=22" defer></script>
-  <script src="research.js?v=22" defer></script>
-  <script src="compare.js?v=22" defer></script>
+  <link rel="stylesheet" href="styles.css?v=23">
+  <script src="runtime-config.js?v=23" defer></script>
+  <script src="app.js?v=23" defer></script>
+  <script src="jobs.js?v=23" defer></script>
+  <script src="research.js?v=23" defer></script>
+  <script src="compare.js?v=23" defer></script>
 </head>
 <body>
   <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -95,7 +95,12 @@
             <button type="button" data-market-category="food" aria-pressed="false">배달</button>
             <button type="button" data-market-category="postal" aria-pressed="false">우편·집배</button>
           </div>
-          <div class="market-list-heading"><h2>공개 채용 공고</h2><span id="market-count" aria-live="polite"></span></div>
+          <div class="market-context">
+            <div><strong>민간 배송 공고 분석</strong><p>공고 문구를 가져와 보수와 비용 조건을 확인할 수 있어요.</p></div>
+            <a href="#/analysis/1">공고 문구 분석</a>
+          </div>
+          <div class="market-list-heading"><h2>공공 채용 공고</h2><span id="market-count" aria-live="polite"></span></div>
+          <p class="market-public-note">나라일터 공고예요. 보수는 첨부 공고에서 확인해야 할 수 있어요.</p>
           <div class="market-index-status"><span id="market-index-note">공공 공고 검색 결과를 불러오는 중이에요.</span><button id="market-refresh" type="button">새로고침</button></div>
           <p id="market-status" class="market-status" role="status"></p>
           <div id="market-list" class="market-list"></div>

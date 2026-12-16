@@ -250,6 +250,7 @@ function marketJob(raw, source) {
     id, source, url, title:String(raw.title).slice(0, 200),
     company:String(raw.company || (source === "coupang" ? "쿠팡 채용" : source === "public" ? "정책브리핑" : "고용24")).slice(0, 100),
     location:String(raw.location || "").slice(0, 120),
+    locationSource:raw.locationSource === "notice" ? "notice" : "title",
     salary:String(raw.salary || "").slice(0, 100),
     stale:raw.stale === true,
     updated:String(raw.updated || raw.published || "").slice(0, 40),
@@ -403,7 +404,7 @@ function marketCard(job) {
   const top = element("div", "market-card-meta");
   top.append(element("span", "market-source", marketSource(job)), document.createTextNode(" · " + marketLocation(job.location)));
   const title = element("h3", "", marketDisplayTitle(job));
-  const pay = element("p", job.salary ? "market-pay" : "market-pay-unset", job.salary || "급여 원문 확인");
+  const pay = element("p", job.salary ? "market-pay" : "market-pay-unset", job.salary || (job.source === "public" ? "보수 미확인 · 첨부 공고 확인" : "급여 원문 확인"));
   const updated = marketUpdated(job.deadline || job.updated);
   if (updated) pay.append(element("span", "market-date", (job.deadline ? " · 마감 " : " · 게시 ") + updated));
   if (job.stale) pay.append(element("span", "market-date", " · 이전 검색 결과"));
@@ -492,7 +493,13 @@ async function refreshLiveMarket() {
       // The index already retains older entries when a refresh is partial.
       const existing = data.mode === "index" ? market.jobs.filter((job) => job.source !== "public") : market.jobs;
       const merged = new Map(existing.map((job) => [marketKey(job), job]));
-      jobs.forEach((job) => merged.set(marketKey(job), job));
+      jobs.forEach((job) => {
+        const key = marketKey(job), prior = merged.get(key);
+        if (prior?.locationSource === "notice" && job.locationSource !== "notice") {
+          job.location = prior.location; job.locationSource = "notice";
+        }
+        merged.set(key, job);
+      });
       market.checkedAt = data.checkedAt;
       market.indexComplete = data.complete !== false;
       market.jobs = Array.from(merged.values()).sort((a,b) => (Date.parse(b.updated) || 0) - (Date.parse(a.updated) || 0));
@@ -571,7 +578,8 @@ async function renderMarketDetail() {
   const hero = element("div", "market-detail-hero");
   hero.append(marketArt(marketIllustration(job)), head);
   const info = element("div", "market-detail-info");
-  info.append(element("strong", "", job.salary || "급여 원문 확인"), element("span", "", marketLocation(job.location)));
+  info.append(element("strong", "", job.salary || "보수 미확인"), element("span", "", marketLocation(job.location)));
+  if (job.source === "public" && job.locationSource !== "notice") info.append(element("span", "", "근무지역 원문 확인"));
   if (job.stale) info.append(element("span", "", "이전 검색 결과 · 원문 재확인"));
   const actions = element("div", "market-detail-actions");
   const original = element("a", "market-primary", "채용 원문 보기 ↗");
