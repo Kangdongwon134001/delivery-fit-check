@@ -1,6 +1,11 @@
 name: Update VNET delivery listings
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - aljja/refresh-vnet.py
+      - .github/workflows/update-vnet.yml
   workflow_dispatch:
   schedule:
     - cron: '35 * * * *'
