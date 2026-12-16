@@ -1,7 +1,7 @@
 {
-  "checkedAt": "2026-12-17T01:16+09:00",
+  "checkedAt": "2026-12-17T01:49+09:00",
   "source": "인사혁신처 나라일터 채용정보",
-  "complete": true,
+  "complete": false,
   "lastCompleteAt": "2026-12-17T01:16+09:00",
   "jobs": [
     {
@@ -9,12 +9,12 @@
       "title": "2026년 제9회 이천우체국 상시계약집배원(공무직) 채용 공고",
       "company": "과학기술정보통신부 우정사업본부 경인지방우정청 이천우체국",
       "location": "경기도 이천시",
+      "locationSource": "notice",
       "published": "2026-12-16",
       "deadline": "2026-12-24",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402294",
-      "seenAt": "2026-12-17T01:16+09:00",
+      "seenAt": "2026-12-17T01:49+09:00",
       "stale": false,
-      "locationSource": "notice",
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     },
     {
@@ -22,12 +22,12 @@
       "title": "2026년 제13회 아산우체국 공무직 상시계약집배원(실적급) 채용시험 공고",
       "company": "과학기술정보통신부 우정사업본부 충청지방우정청 아산우체국",
       "location": "충청남도 아산시",
+      "locationSource": "notice",
       "published": "2026-12-16",
       "deadline": "2026-12-22",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402263",
-      "seenAt": "2026-12-17T01:16+09:00",
+      "seenAt": "2026-12-17T01:49+09:00",
       "stale": false,
-      "locationSource": "notice",
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     },
     {
@@ -35,12 +35,12 @@
       "title": "2026년도 제5회 청양우체국 기간제 상시계약집배원 채용",
       "company": "과학기술정보통신부 우정사업본부 충청지방우정청 청양우체국",
       "location": "충청남도 청양군",
+      "locationSource": "notice",
       "published": "2026-12-16",
       "deadline": "2026-12-24",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402239",
-      "seenAt": "2026-12-17T01:16+09:00",
+      "seenAt": "2026-12-17T01:49+09:00",
       "stale": false,
-      "locationSource": "notice",
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     },
     {
@@ -48,12 +48,12 @@
       "title": "2026년 제5회 포천우체국 주관 공무직 농어촌소포배달원 채용 공고",
       "company": "과학기술정보통신부 우정사업본부 경인지방우정청 포천우체국",
       "location": "경기도 포천시",
+      "locationSource": "notice",
       "published": "2026-12-15",
       "deadline": "2026-12-22",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402215",
-      "seenAt": "2026-12-17T01:16+09:00",
+      "seenAt": "2026-12-17T01:49+09:00",
       "stale": false,
-      "locationSource": "notice",
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     },
     {
@@ -61,12 +61,12 @@
       "title": "2026년 제4회 포천우체국 주관 공무직 상시계약집배원 채용 공고",
       "company": "과학기술정보통신부 우정사업본부 경인지방우정청 포천우체국",
       "location": "경기도 포천시",
+      "locationSource": "notice",
       "published": "2026-12-15",
       "deadline": "2026-12-22",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402207",
-      "seenAt": "2026-12-17T01:16+09:00",
+      "seenAt": "2026-12-17T01:49+09:00",
       "stale": false,
-      "locationSource": "notice",
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     },
     {
@@ -74,12 +74,12 @@
       "title": "2026년 제2회 해남우체국 공무직 농어촌소포배달원 채용 변경 공고",
       "company": "과학기술정보통신부 우정사업본부 전남지방우정청 해남우체국",
       "location": "전남광주통합특별시 해남군",
+      "locationSource": "notice",
       "published": "2026-12-14",
       "deadline": "2026-12-21",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402115",
-      "seenAt": "2026-12-17T01:16+09:00",
+      "seenAt": "2026-12-17T01:49+09:00",
       "stale": false,
-      "locationSource": "notice",
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     },
     {
@@ -87,12 +87,12 @@
       "title": "2026년 제3회 평창우체국 농어촌소포배달원(공무직) 채용 공고",
       "company": "과학기술정보통신부 우정사업본부 강원지방우정청 평창우체국",
       "location": "강원특별자치도 평창군",
+      "locationSource": "notice",
       "published": "2026-12-14",
       "deadline": "2026-12-22",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402083",
-      "seenAt": "2026-12-17T01:16+09:00",
+      "seenAt": "2026-12-17T01:49+09:00",
       "stale": false,
-      "locationSource": "notice",
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     },
     {
@@ -100,12 +100,12 @@
       "title": "2026년 제3회 여주우체국 공무직 상시계약집배원 채용 모집 공고",
       "company": "과학기술정보통신부 우정사업본부 경인지방우정청 여주우체국",
       "location": "경기도 여주시",
+      "locationSource": "notice",
       "published": "2026-12-14",
       "deadline": "2026-12-23",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402037",
-      "seenAt": "2026-12-17T01:16+09:00",
+      "seenAt": "2026-12-17T01:49+09:00",
       "stale": false,
-      "locationSource": "notice",
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     },
     {
@@ -113,12 +113,12 @@
       "title": "2026년 제4회 평택우체국 주관 기간제 상시계약집배원 채용 재공고",
       "company": "과학기술정보통신부 우정사업본부 경인지방우정청 평택우체국",
       "location": "경기도 평택시",
+      "locationSource": "notice",
       "published": "2026-12-14",
       "deadline": "2026-12-23",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402021",
-      "seenAt": "2026-12-17T01:16+09:00",
+      "seenAt": "2026-12-17T01:49+09:00",
       "stale": false,
-      "locationSource": "notice",
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     },
     {
@@ -126,12 +126,12 @@
       "title": "2026년 제11회 서천우체국 상시계약집배원 채용 공고문",
       "company": "과학기술정보통신부 우정사업본부 충청지방우정청 서천우체국",
       "location": "충청남도 서천군",
+      "locationSource": "notice",
       "published": "2026-12-14",
       "deadline": "2026-12-21",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401725",
-      "seenAt": "2026-12-17T01:16+09:00",
+      "seenAt": "2026-12-17T01:49+09:00",
       "stale": false,
-      "locationSource": "notice",
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     },
     {
@@ -139,12 +139,12 @@
       "title": "2026년 제3회 거창우체국 상시계약집배원(공무직) 채용 공고 알림",
       "company": "과학기술정보통신부 우정사업본부 부산지방우정청 거창우체국",
       "location": "경상남도 거창군",
+      "locationSource": "notice",
       "published": "2026-12-11",
       "deadline": "2026-12-18",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401918",
-      "seenAt": "2026-12-17T01:16+09:00",
+      "seenAt": "2026-12-17T01:49+09:00",
       "stale": false,
-      "locationSource": "notice",
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     },
     {
@@ -152,12 +152,12 @@
       "title": "2026년 제3회 공주우체국 공무직 상시계약집배원 채용 공고",
       "company": "과학기술정보통신부 우정사업본부 충청지방우정청 공주우체국",
       "location": "충청남도 공주시",
+      "locationSource": "notice",
       "published": "2026-12-10",
       "deadline": "2026-12-17",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401829",
-      "seenAt": "2026-12-17T01:16+09:00",
+      "seenAt": "2026-12-17T01:49+09:00",
       "stale": false,
-      "locationSource": "notice",
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     },
     {
@@ -165,12 +165,12 @@
       "title": "2026년 제2회 공주우체국 공무직 농어촌소포배달원 채용 공고",
       "company": "과학기술정보통신부 우정사업본부 충청지방우정청 공주우체국",
       "location": "충청남도 공주시",
+      "locationSource": "notice",
       "published": "2026-12-10",
       "deadline": "2026-12-17",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401824",
-      "seenAt": "2026-12-17T01:16+09:00",
+      "seenAt": "2026-12-17T01:49+09:00",
       "stale": false,
-      "locationSource": "notice",
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     },
     {
@@ -178,12 +178,12 @@
       "title": "2026년 제9회 인천우체국 주관 기간제근로자(상시계약집배원)채용 공고(인천운남동우체국)",
       "company": "과학기술정보통신부 우정사업본부 경인지방우정청 인천우체국",
       "location": "인천광역시 영종구",
+      "locationSource": "notice",
       "published": "2026-12-10",
       "deadline": "2026-12-17",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401814",
-      "seenAt": "2026-12-17T01:16+09:00",
+      "seenAt": "2026-12-17T01:49+09:00",
       "stale": false,
-      "locationSource": "notice",
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     },
     {
@@ -191,12 +191,12 @@
       "title": "2026년도 제2회 금산우체국 상시계약집배원(농어촌소포배달원) 채용 공고",
       "company": "과학기술정보통신부 우정사업본부 충청지방우정청 금산우체국",
       "location": "충청남도 금산군",
+      "locationSource": "notice",
       "published": "2026-12-10",
       "deadline": "2026-12-17",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401731",
-      "seenAt": "2026-12-17T01:16+09:00",
+      "seenAt": "2026-12-17T01:49+09:00",
       "stale": false,
-      "locationSource": "notice",
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     }
   ]
