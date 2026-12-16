@@ -23,14 +23,14 @@ function marketSourceStatus(force = false) {
 const marketCategories = { all:"전체", delivery:"택배·배송", food:"배달", postal:"우편·집배" };
 
 function isDeliveryJob(title) {
-  return /집배원|소포\s*배달원|택배\s*기사|배송\s*기사|배달\s*기사|납품\s*기사|배송원|배달원|택배원|납품운전원|라이더/i.test(title)
+  return /집배원|소포\s*배달원|택배\s*기사|배송\s*기사|배달\s*기사|납품\s*기사|배송원|배달원|택배원|납품운전원|라이더|(?:택배|배송|배달|납품)\s*(?:운전원|사원|직원|직)/i.test(title)
     && !/운영|모니터링|현황|관리자|관리직|기획|전략|합격|면접|서류전형|취소|operation|monitor|manager/i.test(title);
 }
 
 function marketJob(raw, source) {
-  if (!raw || !["coupang", "work24", "public", "saramin"].includes(source)) return null;
+  if (!raw || !["coupang", "work24", "public", "saramin", "vnet"].includes(source)) return null;
   const id = String(raw.id || "");
-  if (!(["coupang", "public", "saramin"].includes(source) ? /^\d{1,20}$/ : /^[a-z0-9]{5,30}$/i).test(id)) return null;
+  if (!(["coupang", "public", "saramin", "vnet"].includes(source) ? /^\d{1,20}$/ : /^[a-z0-9]{5,30}$/i).test(id)) return null;
   const url = safeJobUrl(raw.url, source);
   if (!url || !raw.title) return null;
   return {
@@ -91,6 +91,7 @@ function marketUpdated(value) {
   return new Intl.DateTimeFormat("ko-KR", {timeZone:"Asia/Seoul", month:"numeric", day:"numeric"}).format(date);
 }
 function marketSource(job) {
+  if (job.source === "vnet") return "제대군인지원센터 · 민간";
   if (job.source === "saramin") return "사람인";
   if (job.source === "public") return job.url.includes("gojobs.go.kr") ? "나라일터 · 공공채용" : "정책브리핑 · 공공채용";
   return job.source === "coupang" ? "쿠팡 채용" : "고용24";
@@ -305,17 +306,20 @@ async function loadMarketJobs(force = false) {
   if (market.loading || (market.loaded && !force)) { renderMarketList(); return; }
   market.loading = true; market.errors = []; renderMarketList();
   const sourceStatus = await marketSourceStatus(force);
-  const tasks = [publicNoticeJobs()];
+  const tasks = [publicNoticeJobs(), marketVnetJobs()];
   if (window.ALJJA_SARAMIN_ENABLED === true) tasks.push(marketSaraminJobs());
   if (window.ALJJA_WORK24_ENABLED === true) {
     ["택배기사", "배송기사", "배달기사"].forEach((keyword) => tasks.push(marketWork24Jobs(keyword)));
   }
   const results = await Promise.allSettled(tasks);
   const privateNote = $("#market-private-status");
-  if (privateNote) privateNote.textContent = sourceStatus.work24 == null ? "채용 API 연결 상태를 확인하지 못했어요."
-    : !sourceStatus.work24 && !sourceStatus.saramin ? "민간기업 공고 미연동 · 승인된 채용 API가 필요해요."
-    : results.slice(1).some((result) => result.status === "rejected") ? "채용 API 일부 조회 실패 · 잠시 후 새로고침해 주세요."
-    : "채용 API 조회 완료 · 급여와 근무 조건은 원문에서 확인해 주세요.";
+    if (privateNote) privateNote.textContent = results[1].status === "fulfilled"
+      ? "제대군인지원센터 민간 배송 공고 " + results[1].value.length.toLocaleString("ko-KR") + "개"
+        + (market.vnetCheckedAt ? " · " + market.vnetCheckedAt.replace("T", " ").slice(0, 16) + " 확인" : "")
+        + (market.vnetCheckedAt && Date.now() - Date.parse(market.vnetCheckedAt) > 36 * 3600000 ? " · 갱신 지연" : "")
+        + " · 지원 자격은 원문에서 확인해 주세요."
+      + (results.slice(2).some((result) => result.status === "rejected") ? " 다른 출처 일부 조회 실패." : "")
+    : "제대군인지원센터 연결이 지연되고 있어요. 잠시 후 새로고침해 주세요.";
   market.errors = results.filter((result) => result.status === "rejected").map(() => true);
   const unique = new Map();
   results.filter((result) => result.status === "fulfilled").forEach((result) => {
@@ -337,10 +341,27 @@ async function marketSaraminJobs() {
   if (!Array.isArray(data.jobs)) throw new Error("공고 목록 형식 오류");
   return data.jobs.map((job) => marketJob(job, "saramin")).filter((job) => job && isDeliveryJob(job.title));
 }
+async function marketVnetJobs() {
+    let data;
+    if (location.hostname === "kangdongwon134001.github.io" && location.pathname.startsWith("/delivery-fit-check/")) {
+      try {
+        data = await fetchJson("https://raw.githubusercontent.com/kangdongwon134001/delivery-fit-check/refs/heads/main/aljja/vnet-jobs.json?v=" + Math.floor(Date.now() / 300000));
+      } catch {
+        try { data = await fetchJson(new URL("vnet-jobs.json", document.baseURI).href); } catch { /* Try the API. */ }
+      }
+    }
+    if (!data) data = await fetchJson(aljjaApi("vnet/jobs"));
+  if (!Array.isArray(data.jobs)) throw new Error("공고 목록 형식 오류");
+    market.vnetCheckedAt = Number.isFinite(Date.parse(data.checkedAt)) ? data.checkedAt : "";
+    const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+    return data.jobs.map((job) => marketJob(job, "vnet"))
+      .filter((job) => job && isDeliveryJob(job.title) && job.deadline >= today);
+}
 async function marketResolve(source, id) {
   const key = source + "/" + id;
   const found = market.jobs.concat(market.searchJobs, readMarketSaved()).find((job) => marketKey(job) === key);
   if (found) return found;
+  if (source === "vnet") return (await marketVnetJobs()).find((job) => job.id === id) || null;
   if (source === "public") {
     const jobs = await publicNoticeJobs();
     return jobs.find((job) => job.id === id) || null;
@@ -364,7 +385,7 @@ async function marketResolve(source, id) {
   return marketJob({...data, id, url}, source);
 }
 async function renderMarketDetail() {
-  const match = location.hash.match(/^#\/listing\/(coupang|work24|public|saramin)\/([a-z0-9]{1,30})$/i);
+  const match = location.hash.match(/^#\/listing\/(coupang|work24|public|saramin|vnet)\/([a-z0-9]{1,30})$/i);
   const root = $("#listing-detail");
   if (!match) return;
   const key = match[1] + "/" + match[2];
@@ -395,7 +416,7 @@ async function renderMarketDetail() {
   compare.type = "button";
   compare.addEventListener("click", async () => {
     const index = !compareOccupied(0) ? 0 : 1;
-    if (job.source === "public" || job.source === "saramin") {
+    if (job.source === "public" || job.source === "saramin" || job.source === "vnet") {
       if (compareOccupied(index) && !await confirmAction("비교 공고를 바꿀까요?", "기존 " + (index === 0 ? "A" : "B") + " 조건이 이 공고로 바뀌어요.", "공고 담기")) return;
       const card = cardFromValues({}, job.title.slice(0, 40));
       card.source = job.url;
@@ -412,6 +433,8 @@ async function renderMarketDetail() {
   content.append(element("h2", "", "공고 내용"));
   const description = element("p", "market-description", job.source === "saramin"
     ? "사람인 채용정보 API에서 제공한 공고예요. 상세 직무와 근무 조건은 채용 원문에서 확인해 주세요."
+    : job.source === "vnet"
+    ? "국가보훈부 제대군인지원센터가 제공한 민간 채용정보예요. 지원 자격과 세부 근무 조건은 원문에서 확인해 주세요."
     : job.source === "public"
     ? "공공 채용 검색에서 찾은 공고예요. 접수 일정, 자격과 보수는 원문에서 확인해 주세요."
       + (job.deadline ? " 마감일은 " + job.deadline + "이에요." : "")
@@ -424,7 +447,7 @@ async function renderMarketDetail() {
     content.append(policy);
   }
   root.replaceChildren(back, hero, info, actions, content);
-  if (job.source === "public" || job.source === "saramin") return;
+  if (job.source === "public" || job.source === "saramin" || job.source === "vnet") return;
   try {
     const text = await fetchLiveJobDescription(job, job.source);
     description.textContent = text;

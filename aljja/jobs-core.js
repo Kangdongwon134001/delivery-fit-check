@@ -33,6 +33,10 @@ async function fetchJson(url) {
 function safeJobUrl(raw, source) {
   try {
     const url = new URL(raw);
+    if (source === "vnet") {
+      return url.origin === "https://vnet.go.kr" && url.pathname === "/empn/EmpnInf002.do"
+        && /^\?idx=\d{1,12}$/.test(url.search) && !url.hash ? url.href : "";
+    }
     if (source === "saramin") {
       return url.origin === "https://www.saramin.co.kr" && url.pathname === "/zf_user/jobs/relay/view"
         && /^\d{1,12}$/.test(url.searchParams.get("rec_idx") || "") && !url.hash ? url.href : "";

@@ -27,6 +27,9 @@ let saraminCache = null;
 let saraminPending = null;
 let saraminRetryAt = 0;
 let saraminBudget = {day:'', count:0};
+let vnetCache = null;
+let vnetPending = null;
+let vnetRetryAt = 0;
 const types = {html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',
   json:'application/json; charset=utf-8',svg:'image/svg+xml',png:'image/png',webmanifest:'application/manifest+json'};
 
@@ -155,6 +158,65 @@ async function saraminJobs(env) {
   finally { saraminPending = null; }
 }
 function kstDate() { return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); }
+
+// Official Ministry of Patriots and Veterans Affairs open XML feed.
+export function parseVnetJobs(xml, today = kstDate()) {
+  if (xml.length > 2500000 || /<!DOCTYPE|<!ENTITY/i.test(xml) || !/<root(?:\s|>)/i.test(xml)
+      || work24Tag(xml, 'jobtype') !== '민간부문일자리' || !/<articles(?:\s|>)/i.test(xml)) throw new Error('VNET_SCHEMA');
+  const jobs = [];
+  const role = /(?:택배|배송|배달|납품)\s*(?:기사|운전원|사원|직원|직|원)|납품\s*및\s*배송\s*기사/;
+  const exclude = /영업|관리|사무|운영|보조|모니터링|기획|전략|합격|면접|취소|^\s*\[(?:조기\s*)?마감\]/;
+  for (const match of xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)) {
+    const item = match[1];
+    const field = name => cellText(work24Tag(item, name));
+    const title = field('contents'), link = field('link'), deadline = field('enddate'), updated = field('regdate');
+    let url;
+    try { url = new URL(link); } catch { continue; }
+    const id = url.searchParams.get('idx') || '';
+    if (!role.test(title) || exclude.test(title) || !/^\d{1,12}$/.test(id)
+        || !['vnet.go.kr','www.vnet.go.kr'].includes(url.hostname) || url.protocol !== 'https:'
+        || url.pathname !== '/empn/EmpnInf002.do' || !/^\d{4}-\d{2}-\d{2}$/.test(deadline)
+        || deadline < today || !/^\d{4}-\d{2}-\d{2}$/.test(updated)) continue;
+    jobs.push({id, title:title.slice(0,200), company:field('company').slice(0,100),
+      location:field('area').slice(0,120), salary:field('pay').slice(0,100), updated, deadline,
+      url:'https://vnet.go.kr/empn/EmpnInf002.do?idx=' + id});
+  }
+  return jobs;
+}
+async function vnetJobs() {
+  const now = Date.now();
+  if (vnetCache && now - vnetCache.time < 300000) return vnetCache.data;
+  if (vnetPending) return vnetPending;
+  vnetPending = (async () => {
+    if (now >= vnetRetryAt) {
+      try {
+        const response = await fetch('https://vnet.go.kr/empn/jobsearchxml.do?jobtype=2',
+          {headers:{Accept:'application/xml'}, redirect:'error', signal:AbortSignal.timeout(5000)});
+        if (!response.ok) throw new Error('VNET_UPSTREAM');
+        const data = {jobs:parseVnetJobs(await response.text()), checkedAt:kstNow(), mode:'source'};
+        vnetCache = {time:now, data};
+        return data;
+      } catch { vnetRetryAt = now + 1800000; }
+    }
+    const embedded = () => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(ASSETS['vnet-jobs.json']), c => c.charCodeAt(0))));
+    let snapshot;
+    try {
+      const url = 'https://raw.githubusercontent.com/kangdongwon134001/delivery-fit-check/refs/heads/main/aljja/vnet-jobs.json?v=' + Math.floor(now / 300000);
+      const response = await fetch(url, {signal:AbortSignal.timeout(4000)});
+      if (!response.ok) throw new Error('VNET_INDEX');
+      snapshot = await response.json();
+      if (!Array.isArray(snapshot.jobs) || !Number.isFinite(Date.parse(snapshot.checkedAt))) throw new Error('VNET_INDEX');
+    } catch { snapshot = embedded(); }
+    const jobs = snapshot.jobs.filter(job => /^\d{1,12}$/.test(job.id || '') &&
+      job.url === 'https://vnet.go.kr/empn/EmpnInf002.do?idx=' + job.id &&
+      /^\d{4}-\d{2}-\d{2}$/.test(job.deadline || '') && job.deadline >= kstDate());
+    const data = {jobs, checkedAt:snapshot.checkedAt, mode:'snapshot'};
+    vnetCache = {time:now, data};
+    return data;
+  })();
+  try { return await vnetPending; }
+  finally { vnetPending = null; }
+}
 function kstNow() { return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 16) + '+09:00'; }
 export function parseFuelPrices(xml) {
   if (!/<RESULT(?:\s[^>]*)?>/i.test(xml) || /<!DOCTYPE|<!ENTITY/i.test(xml)) throw new Error('Invalid fuel response');
@@ -377,6 +439,10 @@ async function publicApi(request, env, ctx) {
   const url = new URL(request.url);
   if (url.pathname === '/api/status') return json({publicSearch:true, work24:!!env.WORK24_AUTH_KEY,
     saramin:!!env.SARAMIN_API_KEY, opinet:!!env.OPINET_API_KEY}, 200, headers);
+  if (url.pathname === '/api/vnet/jobs') {
+    try { return json({...await vnetJobs(), source:'제대군인지원센터'}, 200, headers); }
+    catch { return json({error:'제대군인지원센터 공고를 불러오지 못했어요.'}, 502, headers); }
+  }
   if (url.pathname === '/api/saramin/jobs') {
     if (!env.SARAMIN_API_KEY) return json({error:'승인된 사람인 인증키가 필요해요.', code:'KEY_MISSING'}, 503, headers);
     try { return json({jobs:await saraminJobs(env)}, 200, headers); }

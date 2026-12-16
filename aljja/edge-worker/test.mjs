@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker, {parseNotices, robotsAllows, parseFuelPrices, parseWork24List, parseWork24Detail, parseSaramin} from './dist/index.js';
+import worker, {parseNotices, robotsAllows, parseFuelPrices, parseWork24List, parseWork24Detail, parseSaramin, parseVnetJobs} from './dist/index.js';
 
 const row = (id, title, date='2026-12-24') => `<tr><td>1</td><td><a href="javascript:fn_apmView('020', '${id}')">${title}</a></td><td>수원우체국</td><td>2026-12-16</td><td>${date}</td><td>1</td></tr>`;
 test('parses public metadata and excludes expired or unrelated roles', () => {
@@ -112,4 +112,36 @@ test('Work24 reports missing keys and validates input before upstream calls', as
   assert.equal((await call('/api/work24/jobs', {})).status, 503);
   assert.equal((await call('/api/work24/job?id=../x', {WORK24_AUTH_KEY:'test-secret'})).status, 400);
   assert.equal((await call('/api/work24/jobs?keyword=x', {WORK24_AUTH_KEY:'test-secret'})).status, 400);
+});
+
+test('VNET filters expired, unrelated, and unsafe private delivery listings', () => {
+  const item = (id, title, end = '2026-12-24', host = 'vnet.go.kr') =>
+    `<item><company>테스트기업</company><link>https://${host}/empn/EmpnInf002.do?idx=${id}</link><contents>${title}</contents><area>경기</area><pay>월 280만원</pay><regdate>2026-12-15</regdate><enddate>${end}</enddate></item>`;
+  const xml = '<root><jobtype>민간부문일자리</jobtype><articles>'
+    + item('123', '배송직원 모집') + item('124', '배송 운영 담당자')
+    + item('125', '배송기사', '2026-12-01') + item('126', '배송기사', '2026-12-24', 'evil.test')
+    + '</articles></root>';
+  const jobs = parseVnetJobs(xml, '2026-12-17');
+  assert.equal(jobs.length, 1);
+  assert.equal(jobs[0].salary, '월 280만원');
+  assert.equal(jobs[0].url, 'https://vnet.go.kr/empn/EmpnInf002.do?idx=123');
+  assert.throws(() => parseVnetJobs('<!DOCTYPE root><root/>'));
+});
+
+test('VNET falls back to a dated public index when the source is unavailable', async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async url => {
+    if (String(url).includes('vnet.go.kr')) return new Response('Unavailable', {status:503});
+    if (String(url).includes('raw.githubusercontent.com')) return Response.json({checkedAt:'2026-12-17T04:14+09:00', jobs:[
+      {id:'123', title:'배송기사', deadline:'2099-12-24', url:'https://vnet.go.kr/empn/EmpnInf002.do?idx=123'},
+      {id:'124', title:'배송기사', deadline:'2000-12-24', url:'https://vnet.go.kr/empn/EmpnInf002.do?idx=124'},
+      {id:'125', title:'배송기사', deadline:'2099-12-24', url:'https://evil.test/'}]});
+    throw new Error('Unexpected URL');
+  };
+  try {
+    const response = await worker.fetch(new Request('https://example.test/api/vnet/jobs'), {}, {waitUntil(){}});
+    const data = await response.json();
+    assert.equal(response.status, 200); assert.equal(data.mode, 'snapshot');
+    assert.equal(data.checkedAt, '2026-12-17T04:14+09:00'); assert.equal(data.jobs.length, 1);
+  } finally { globalThis.fetch = original; }
 });

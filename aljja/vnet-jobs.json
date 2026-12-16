@@ -1,0 +1,57 @@
+{
+  "source": "제대군인지원센터",
+  "sourceUrl": "https://sinam.mpva.go.kr/mpva/contents.do?key=23",
+  "checkedAt": "2026-12-17T04:14+09:00",
+  "jobs": [
+    {
+      "id": "427474",
+      "title": "[포천시] (주)예스피피 배송직원 모집/~채용시까지(채용시 조기 마감 가능)",
+      "company": "(주)예스피피",
+      "location": "경기",
+      "salary": "월250~300만원",
+      "updated": "2026-12-15",
+      "deadline": "2026-12-24",
+      "url": "https://vnet.go.kr/empn/EmpnInf002.do?idx=427474"
+    },
+    {
+      "id": "427470",
+      "title": "[포천시] (주)대명폴리텍 물류 및 배송사원 채용 / ~채용시까지(채용시조기 마감 가능)",
+      "company": "(주)대명폴리텍",
+      "location": "경기",
+      "salary": "월280~350만원",
+      "updated": "2026-12-15",
+      "deadline": "2026-12-22",
+      "url": "https://vnet.go.kr/empn/EmpnInf002.do?idx=427470"
+    },
+    {
+      "id": "426868",
+      "title": "[원주] 원주지점 세탁물 배송기사 모집 ~채용시 마감",
+      "company": "(주)대원크리닝",
+      "location": "강원",
+      "salary": "월 260만 내외",
+      "updated": "2026-12-09",
+      "deadline": "2026-12-23",
+      "url": "https://vnet.go.kr/empn/EmpnInf002.do?idx=426868"
+    },
+    {
+      "id": "426518",
+      "title": "[함양] 한진택배 직원 채용",
+      "company": "한진택배함양수동집배점",
+      "location": "경남",
+      "salary": "월급 3,000,000원",
+      "updated": "2026-12-07",
+      "deadline": "2026-12-18",
+      "url": "https://vnet.go.kr/empn/EmpnInf002.do?idx=426518"
+    },
+    {
+      "id": "426333",
+      "title": "기능계 직원(배송 납품운전원)/ 인천 제물포구 ~12.18 (17시)",
+      "company": "경인서부수산업협동조합",
+      "location": "인천",
+      "salary": "",
+      "updated": "2026-12-03",
+      "deadline": "2026-12-17",
+      "url": "https://vnet.go.kr/empn/EmpnInf002.do?idx=426333"
+    }
+  ]
+}

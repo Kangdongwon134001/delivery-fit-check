@@ -1,0 +1,34 @@
+name: Update VNET delivery listings
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '35 * * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vnet-delivery-index
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Build the shared parser
+        run: npm --prefix aljja/edge-worker run build
+      - name: Refresh the official XML index
+        run: python3 aljja/refresh-vnet.py --parser aljja/edge-worker/dist/index.js --output aljja/vnet-jobs.json
+      - name: Publish the dated index
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add aljja/vnet-jobs.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Update VNET delivery listings'
+          git push origin HEAD:main
