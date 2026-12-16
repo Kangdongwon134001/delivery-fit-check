@@ -16,7 +16,7 @@ const examples = {
 };
 const state = {
   view: "home", step: 1, maxStep: 1, analyzed: false, restored: false,
-  lastText: "", evidence: [], recordId: null, dirty: false, assumptions: {}, researchRole: ""
+  lastText: "", evidence: [], recordId: null, dirty: false, assumptions: {}, researchRole: "", example: false
 };
 let installPrompt = null;
 let toastTimer;
@@ -109,7 +109,7 @@ function saveDraft() {
   try {
     sessionStorage.setItem(DRAFT_KEY, JSON.stringify({
       values:readValues(), name:$("#record-name").value, step:state.step,
-      maxStep:state.maxStep, recordId:state.recordId, assumptions:state.assumptions, researchRole:state.researchRole
+      maxStep:state.maxStep, recordId:state.recordId, assumptions:state.assumptions, researchRole:state.researchRole, example:state.example
     }));
   } catch (error) {}
 }
@@ -120,6 +120,7 @@ function restoreDraft() {
     applyValues(draft.values);
     state.assumptions = draft.assumptions || {};
     state.researchRole = draft.researchRole || "";
+    state.example = draft.example === true;
     $("#record-name").value = typeof draft.name === "string" ? draft.name : "";
     state.analyzed = true;
     state.restored = true;
@@ -154,6 +155,7 @@ function resetAnalysis(removeDraft = true) {
   state.evidence = [];
   state.assumptions = {};
   state.researchRole = "";
+  state.example = false;
   state.recordId = null;
   state.dirty = false;
   $("#ad-error").hidden = true;
@@ -170,7 +172,10 @@ function extractConditions(text) {
   const values = {};
   const evidence = [];
   const add = (label, value, quote) => evidence.push({label, value, quote: quote.trim()});
-  const pay = text.match(/(건당|개당|박스당|월\s*(?:급여|급|보수|수입|매출))\s*([\d,]+(?:\.\d+)?)\s*(만원|만\s*원|천\s*원|원)/);
+  const explicitPay = text.match(/(건당|개당|박스당|월\s*(?:급여|급|보수|수입|매출))\s*([\d,]+(?:\.\d+)?)\s*(만원|만\s*원|천\s*원|원)/);
+  const shortPay = text.match(/(?:^|\n)[ \t]*(월)\s*([\d,]+(?:\.\d+)?)\s*(만원|만\s*원|천\s*원|원)/m);
+  const shortLine = shortPay ? text.slice(shortPay.index).split("\n").filter(Boolean)[0] || "" : "";
+  const pay = explicitPay || (shortPay && !/유류|보험|차량|정비|비용|임대|수수료|통행료/.test(shortLine) ? shortPay : null);
   if (pay) {
     const suffix = text.slice(pay.index + pay[0].length).match(/^[ \t]*(?:~|∼|～|–|—|-|부터|이상|미만)/);
     if (suffix) {
@@ -261,6 +266,7 @@ function analyze() {
     applyValues(parsed.values);
     state.assumptions = {};
     state.researchRole = typeof inferResearchRole === "function" ? inferResearchRole(text) : "";
+    state.example = /^\[시험용 가상/.test(text);
     state.evidence = parsed.evidence;
     state.lastText = text;
     state.restored = false;
@@ -311,6 +317,7 @@ function questionsFor(result) {
 }
 function renderResult() {
   const result = calculateValues(readValues());
+  $("#result-example").hidden = !state.example;
   $("#result-number").textContent = result.balance === null ? "계산 보류" : won(result.balance);
   $("#result-explainer").textContent = result.balance === null
     ? "보수나 비용에 필요한 값이 남아 있어요. 아래 질문을 확인해 주세요."
@@ -346,7 +353,7 @@ function go(view, step) {
   else location.hash = hash;
 }
 function renderRoute() {
-  const match = location.hash.match(/^#\/(home|jobs|analysis|history|guide)(?:\/([1-4]))?$/);
+  const match = location.hash.match(/^#\/(home|jobs|analysis|compare|history|guide)(?:\/([1-4]))?$/);
   const view = match ? match[1] : "home";
   let step = match && match[2] ? Number(match[2]) : 1;
   if (!match) history.replaceState(null, "", "#/home");
@@ -368,7 +375,7 @@ function renderRoute() {
   state.view = view;
   if (view === "analysis") state.step = step;
   $$(".view").forEach((section) => { section.hidden = section.id !== "view-" + view; });
-  const names = {home:"홈", jobs:"실제 공고", analysis:"공고 분석", history:"저장한 기록", guide:"사용 안내"};
+  const names = {home:"홈", jobs:"실제 공고", analysis:"공고 분석", compare:"공고 비교", history:"저장한 기록", guide:"사용 안내"};
   $("#breadcrumb-current").textContent = names[view];
   $$("[data-nav]").forEach((link) => {
     if (link.dataset.nav === view) link.setAttribute("aria-current", "page");
@@ -388,6 +395,7 @@ function renderRoute() {
   }
   $("#restored-note").hidden = !state.restored;
   if (view === "home" || view === "history") renderRecords();
+  if (view === "compare" && typeof renderCompare === "function") renderCompare();
   saveDraft();
   window.scrollTo({top:0, behavior:"auto"});
 }
@@ -416,7 +424,7 @@ function recordRow(record, compact) {
   const hasAssumptions = Object.entries(record.assumptions || {}).some(([id, item]) =>
     item && String(item.value) === String(record.values[id]));
   text.append(element("strong", "", record.name || "배송 일자리 분석"),
-    element("small", "", dateText(record.updatedAt) + (hasAssumptions ? " · 조사값 가정 포함" : "")));
+    element("small", "", dateText(record.updatedAt) + (hasAssumptions ? " · 조사값 가정 포함" : "") + (record.example ? " · 가상 예시" : "")));
   open.append(badge, text);
   const result = calculateValues(record.values);
   row.append(open, element("span", "record-value", result.balance === null ? "계산 보류" : won(result.balance)));
@@ -483,7 +491,7 @@ function saveRecord() {
   const record = {
     id, name:$("#record-name").value.trim() || "배송 일자리 분석",
     createdAt:existing ? existing.createdAt : now, updatedAt:now, values:readValues(),
-    assumptions:state.assumptions, researchRole:state.researchRole
+    assumptions:state.assumptions, researchRole:state.researchRole, example:state.example
   };
   const next = records.filter((item) => item.id !== id);
   next.unshift(record);
@@ -507,6 +515,7 @@ async function openRecord(id) {
   applyValues(record.values);
   state.assumptions = record.assumptions || {};
   state.researchRole = record.researchRole || "";
+  state.example = record.example === true;
   $("#record-name").value = record.name || "";
   state.analyzed = true;
   state.restored = true;
@@ -629,7 +638,7 @@ window.addEventListener("beforeunload", (event) => {
   }
 });
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
-  window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js?v=8").catch(() => {}); });
+  window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js?v=9").catch(() => {}); });
 }
 if (window.matchMedia("(display-mode: standalone)").matches || navigator.standalone) $("#install-button").hidden = true;
 resetAnalysis(false);
