@@ -76,12 +76,19 @@ def search_page(keyword, page, today):
         'startDate': (today - timedelta(days=45)).isoformat(),
         'endDate': today.isoformat(), 'srchType': '', 'srchDateType': 'regiDate', 'period': ''
     }
-    req = request.Request(LIST, data=parse.urlencode(form).encode('utf-8'),
-                          headers={'User-Agent': AGENT, 'Accept': 'text/html'})
-    with request.urlopen(req, timeout=35) as response:
-        if response.status != 200:
-            raise RuntimeError('Unexpected response from public notice search')
-        html = response.read(2_000_000).decode('utf-8', errors='replace')
+    url = LIST + '?' + parse.urlencode(form)
+    req = request.Request(url, headers={'User-Agent': AGENT, 'Accept': 'text/html'})
+    for attempt in range(2):
+        try:
+            with request.urlopen(req, timeout=30) as response:
+                if response.status != 200:
+                    raise RuntimeError('Unexpected response from public notice search')
+                html = response.read(2_000_000).decode('utf-8', errors='replace')
+            break
+        except OSError:
+            if attempt:
+                raise
+            time.sleep(4)
     parser = NoticeTable()
     parser.feed(html)
     if not parser.in_table and '<table' not in html:
