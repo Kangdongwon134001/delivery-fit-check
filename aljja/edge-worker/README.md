@@ -1,0 +1,16 @@
+# 검색 서버 구성
+
+GitHub Pages는 화면을 제공하고 [검색 서버](https://aljja-delivery-live.chalky-hill-8230.chatgpt.site/)는 검색 요청을 처리합니다. 서버는 나라일터의 공개 검색을 먼저 시도합니다. 연결 실패나 접근 제한이 있으면 GitHub Actions가 만든 색인에서 검색합니다. 응답의 `mode`는 `source` 또는 `index`이며 `checkedAt`에 자료 기준 시각이 들어갑니다.
+
+2026년 12월 17일 공개 브라우저 점검에서는 서버의 나라일터 직접 연결이 실패했고, 색인 검색은 정상 작동했습니다. 원문 연결이 항상 성공한다고 가정하지 않습니다. 사이트의 검색 화면에 색인 기준 시각을 표시합니다.
+
+## 빌드 및 시험
+
+```sh
+node build.mjs
+node --test test.mjs
+```
+
+`dist/index.js`는 정적 화면 파일을 포함한 Worker ES 모듈입니다. `/api/status`와 `/api/public-notices?mode=latest`, `/api/public-notices?keyword=집배원`을 처리합니다. 사이트의 공개 검색 응답만 제공하며 인증키는 사용하지 않습니다. 검색 출처와 요청량 제한은 `index.js`에 있습니다. 제한은 Worker 인스턴스 단위여서 상용 운영 전 별도 모니터링과 지속적인 요청 제한이 필요합니다.
+
+민간 채용 사이트의 자동 수집은 포함하지 않습니다. 해당 사이트의 이용 조건과 연동 권한을 확인한 뒤 별도로 연결해야 합니다.

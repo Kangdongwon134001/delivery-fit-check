@@ -14,6 +14,7 @@ import threading
 import json
 import math
 import importlib.util
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 
 ROOT = Path(__file__).resolve().parent
@@ -85,6 +86,22 @@ def search_public_notices(keyword):
         return jobs
     finally:
         PUBLIC_SLOTS.release()
+
+
+def search_latest_public_notices():
+    results, complete = {}, True
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(search_public_notices, keyword) for keyword in ("집배원", "소포배달원", "배송기사")]
+        for future in as_completed(futures):
+            try:
+                for job in future.result():
+                    results[job["id"]] = job
+            except (OSError, ValueError, RuntimeError):
+                complete = False
+    if not complete and not results:
+        raise RuntimeError("Public search unavailable")
+    return {"jobs": sorted(results.values(), key=lambda item: item["published"], reverse=True),
+            "complete": complete, "checkedAt": datetime.now(timezone(timedelta(hours=9))).isoformat(timespec="minutes")}
 
 
 def upstream_request(request):
@@ -281,7 +298,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_bytes(200, config.encode(),
                                    "text/javascript; charset=utf-8", True)
         if parsed.path == "/api/public-notices":
-            keyword = parse_qs(parsed.query).get("keyword", [""])[0].strip()
+            query = parse_qs(parsed.query)
+            if query.get("mode", [""])[0] == "latest":
+                try:
+                    return self.send_json(200, search_latest_public_notices())
+                except (OSError, ValueError, RuntimeError):
+                    return self.send_json(502, {"error": "나라일터 검색에 연결하지 못했어요."})
+            keyword = query.get("keyword", [""])[0].strip()
             if not re.fullmatch(r"[가-힣a-zA-Z0-9 ]{2,25}", keyword):
                 return self.send_json(400, {"error": "검색어는 2~25자로 입력해 주세요."})
             try:

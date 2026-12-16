@@ -1,0 +1,236 @@
+const ASSETS = __ALJJA_ASSET_MAP__;
+const SOURCE = 'https://www.gojobs.go.kr';
+const LIST = SOURCE + '/apmList.do';
+const SNAPSHOT = 'https://raw.githubusercontent.com/kangdongwon134001/delivery-fit-check/main/aljja/public-notices.json';
+const GITHUB_ORIGIN = 'https://kangdongwon134001.github.io';
+const AGENT = 'AljjaNoticeSearch/2.0 (+https://kangdongwon134001.github.io/delivery-fit-check/aljja/)';
+const ROLE = /집배원|소포\s*배달원|택배\s*기사|배송\s*기사|배달\s*기사|납품\s*기사|배송원|배달원|택배원|납품운전원/;
+const EXCLUDE = /합격|면접|서류전형|취소|모니터링|운영|관리자|관리직|사무원|발표/;
+const memory = new Map();
+const calls = [];
+let robotsCache = null;
+let inFlight = 0;
+let indexCache = null;
+let sourceBackoff = {until:0, reason:'SOURCE_UNAVAILABLE'};
+const types = {html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',
+  json:'application/json; charset=utf-8',svg:'image/svg+xml',png:'image/png',webmanifest:'application/manifest+json'};
+
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {status, headers:{'Content-Type':types.json, 'Cache-Control':'no-store',
+    'X-Content-Type-Options':'nosniff', ...headers}});
+}
+function kstDate() { return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); }
+function kstNow() { return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 16) + '+09:00'; }
+function decodeText(s) {
+  const names = {amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' '};
+  return s.replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (all, key) => {
+    if (key[0] !== '#') return names[key.toLowerCase()] || all;
+    const n = key[1].toLowerCase() === 'x' ? parseInt(key.slice(2), 16) : parseInt(key.slice(1), 10);
+    return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : all;
+  });
+}
+function cellText(s) { return decodeText(s.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim(); }
+export function parseNotices(html, today = kstDate()) {
+  const table = html.match(/<table\b[^>]*\bid=["']apmTbl["'][\s\S]*?<\/table>/i);
+  if (!table) throw new Error('SOURCE_SCHEMA');
+  const jobs = [];
+  for (const row of table[0].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
+    const link = row[1].match(/fn_apmView\(\s*['"]020['"]\s*,\s*['"](\d{1,12})['"]\s*\)/i);
+    const cells = [...row[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(x => cellText(x[1]));
+    if (!link || cells.length !== 6) continue;
+    const [, title, company, published, deadline] = cells;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(published) || !/^\d{4}-\d{2}-\d{2}$/.test(deadline)
+        || deadline < today || !ROLE.test(title) || EXCLUDE.test(title) || !/채용|모집/.test(title)) continue;
+    const city = title.match(/([가-힣]{2,8})우체국/);
+    jobs.push({id:link[1], title:title.slice(0,200), company:company.slice(0,100),
+      location:city ? city[1] + ' 지역' : '지역 원문 확인', published, deadline,
+      url:SOURCE + '/apmView.do?empmnsn=' + link[1]});
+  }
+  return jobs;
+}
+function unique(jobs) {
+  const seen = new Map();
+  for (const job of jobs.sort((a,b) => b.published.localeCompare(a.published) || Number(b.id)-Number(a.id))) {
+    const key = [job.company, job.title.match(ROLE)[0].replace(/\s/g,''), job.deadline].join('|');
+    if (!seen.has(key)) seen.set(key, job);
+  }
+  return [...seen.values()];
+}
+async function fetchText(url, timeout = 6000) {
+  let response;
+  try {
+    response = await fetch(url, {headers:{'User-Agent':AGENT, Accept:'text/html, text/plain;q=0.9'},
+      redirect:'error', signal:AbortSignal.timeout(timeout)});
+  } catch { throw new Error('SOURCE_CONNECTION'); }
+  if (!response.ok) throw new Error('SOURCE_HTTP_' + response.status);
+  const reader = response.body.getReader(), decoder = new TextDecoder();
+  let size = 0, result = '';
+  for (;;) {
+    const part = await reader.read();
+    if (part.done) break;
+    size += part.value.byteLength;
+    if (size > 2000000) { await reader.cancel(); throw new Error('Source response too large'); }
+    result += decoder.decode(part.value, {stream:true});
+  }
+  return result + decoder.decode();
+}
+function robotRules(text) {
+  const groups = []; let group = null, hasRules = false;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.split('#')[0].trim().match(/^([^:]+):\s*(.*)$/);
+    if (!line) continue;
+    const name = line[1].trim().toLowerCase(), value = line[2].trim();
+    if (name === 'user-agent') {
+      if (!group || hasRules) { group = {agents:[], rules:[]}; groups.push(group); hasRules = false; }
+      group.agents.push(value.toLowerCase());
+    } else if (group && (name === 'allow' || name === 'disallow')) {
+      hasRules = true; if (value) group.rules.push({allow:name === 'allow', path:value});
+    }
+  }
+  const agent = 'aljjanoticesearch';
+  const scores = groups.map(g => ({g, score:Math.max(-1,...g.agents.map(a => a === '*' ? 0 : agent.includes(a) ? a.length : -1))}));
+  const max = Math.max(-1,...scores.map(x => x.score));
+  return scores.filter(x => x.score === max && max >= 0).flatMap(x => x.g.rules);
+}
+export function robotsAllows(text, url) {
+  const path = new URL(url).pathname + new URL(url).search;
+  let best = -1, allowed = true;
+  for (const rule of robotRules(text)) {
+    const end = rule.path.endsWith('$');
+    const pattern = (end ? rule.path.slice(0,-1) : rule.path).split('*').map(s => s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('.*');
+    if (new RegExp('^' + pattern + (end ? '$' : '')).test(path)) {
+      const length = rule.path.replace(/[*$]/g,'').length;
+      if (length > best || (length === best && rule.allow)) { best = length; allowed = rule.allow; }
+    }
+  }
+  return allowed;
+}
+async function searchPage(keyword, page = 1) {
+  if (!robotsCache || Date.now() - robotsCache.time > 3600000) {
+    const rules = await fetchText(SOURCE + '/robots.txt', 4000);
+    robotsCache = {rules, time:Date.now()};
+  }
+  const url = new URL(LIST);
+  url.search = new URLSearchParams({menuNo:'401', selMenuNo:'400', searchJobsecode:'020', searchKeyword:keyword, pageIndex:String(page)});
+  if (!robotsAllows(robotsCache.rules, url.href)) throw new Error('ROBOTS_DENIED');
+  return parseNotices(await fetchText(url.href));
+}
+async function search(keyword, latest) {
+  if (latest) {
+    const results = await Promise.allSettled(['집배원','소포배달원','배송기사'].map(k => searchPage(k)));
+    if (results.every(r => r.status === 'rejected')) throw new Error(results[0].reason.message);
+    if (results.some(r => r.status === 'rejected') && !results.some(r => r.status === 'fulfilled' && r.value.length)) {
+      throw new Error(results.find(r => r.status === 'rejected').reason.message);
+    }
+    return {jobs:unique(results.filter(r => r.status === 'fulfilled').flatMap(r => r.value)),
+      complete:results.every(r => r.status === 'fulfilled'), checkedAt:kstNow(), mode:'source'};
+  }
+  const jobs = await searchPage(keyword);
+  // A second page is useful only when the first returned a full page of matching notices.
+  if (jobs.length >= 5) {
+    try { jobs.push(...await searchPage(keyword, 2)); } catch { return {jobs:unique(jobs), complete:false, checkedAt:kstNow(), mode:'source'}; }
+  }
+  return {jobs:unique(jobs), complete:true, checkedAt:kstNow(), mode:'source'};
+}
+async function indexedSearch(keyword, latest, sourceError) {
+  if (!indexCache || Date.now() - indexCache.time > 300000) {
+    let data;
+    try {
+      const response = await fetch(SNAPSHOT, {signal:AbortSignal.timeout(4000)});
+      if (!response.ok) throw new Error('Index unavailable');
+      data = await response.json();
+      if (!Array.isArray(data.jobs) || !data.checkedAt) throw new Error('Invalid index');
+    } catch {
+      data = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(ASSETS['public-notices.json']), c => c.charCodeAt(0))));
+    }
+    indexCache = {time:Date.now(), data};
+  }
+  const normalize = s => String(s || '').toLowerCase().replace(/\s+/g,'');
+  const terms = keyword.trim().split(/\s+/).filter(Boolean).map(normalize);
+  const jobs = indexCache.data.jobs.filter(j => /^\d{1,12}$/.test(j.id || '') &&
+    j.url === SOURCE + '/apmView.do?empmnsn=' + j.id && j.deadline >= kstDate() &&
+    ROLE.test(j.title) && !EXCLUDE.test(j.title) && (latest || terms.every(t =>
+      normalize([j.title,j.company,j.location].join(' ')).includes(t))));
+  return {jobs, complete:true, checkedAt:indexCache.data.checkedAt, mode:'index',
+    sourceStatus:/^(SOURCE_HTTP_\d{3}|SOURCE_CONNECTION|SOURCE_SCHEMA|ROBOTS_DENIED)$/.test(sourceError || '') ? sourceError : 'SOURCE_UNAVAILABLE'};
+}
+function cors(request) {
+  const origin = request.headers.get('Origin');
+  const own = new URL(request.url).origin;
+  if (!origin) return {};
+  if (origin !== own && origin !== GITHUB_ORIGIN) return null;
+  return {'Access-Control-Allow-Origin':origin, Vary:'Origin'};
+}
+async function publicApi(request, ctx) {
+  const headers = cors(request);
+  if (headers === null) return json({error:'허용되지 않은 출처예요.'}, 403);
+  if (request.method === 'OPTIONS') {
+    if (!request.headers.get('Origin') || request.headers.get('Access-Control-Request-Method') !== 'GET') return json({error:'허용되지 않은 요청이에요.'}, 403);
+    const requested = (request.headers.get('Access-Control-Request-Headers') || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
+    if (requested.some(s => !['cache-control','pragma'].includes(s))) return json({error:'허용되지 않은 요청이에요.'}, 403);
+    return new Response(null, {status:204, headers:{...headers, 'Access-Control-Allow-Methods':'GET',
+      'Access-Control-Allow-Headers':'Cache-Control, Pragma', 'Access-Control-Max-Age':'600'}});
+  }
+  if (request.method !== 'GET') return json({error:'GET만 지원해요.'}, 405, headers);
+  const url = new URL(request.url);
+  if (url.pathname === '/api/status') return json({publicSearch:true, work24:false, opinet:false}, 200, headers);
+  if (url.pathname !== '/api/public-notices') return json({error:'찾을 수 없어요.'}, 404, headers);
+  const latest = url.searchParams.get('mode') === 'latest';
+  const keyword = (url.searchParams.get('keyword') || '').trim();
+  if (!latest && !/^[가-힣a-zA-Z0-9 ]{2,25}$/.test(keyword)) return json({error:'검색어는 2~25자로 입력해 주세요.'}, 400, headers);
+  const key = latest ? 'latest' : 'q:' + keyword;
+  const ttl = latest ? 1200000 : 600000;
+  const cacheUrl = new URL('/__aljja_cache/' + encodeURIComponent(key), url.origin).href;
+  const edge = typeof caches !== 'undefined' && caches.default;
+  let cached = memory.get(key);
+  if (cached && Date.now() - cached.time < ttl) return json(cached.data, 200, headers);
+  if (edge) {
+    try { const hit = await edge.match(cacheUrl); if (hit) return json(await hit.json(), 200, headers); } catch {}
+  }
+  const now = Date.now();
+  while (calls.length && now - calls[0] > 60000) calls.shift();
+  if (calls.length >= 20 || inFlight >= 3) return json({error:'검색 요청이 많아요. 잠시 후 다시 시도해 주세요.'}, 429, headers);
+  calls.push(now); inFlight++;
+  try {
+    let data;
+    if (Date.now() < sourceBackoff.until) data = await indexedSearch(keyword, latest, sourceBackoff.reason);
+    else {
+      try { data = await search(keyword, latest); }
+      catch (error) {
+        const reason = error.message;
+        const wait = /^SOURCE_HTTP_(403|429)$|^ROBOTS_DENIED$/.test(reason) ? 3600000 : 300000;
+        sourceBackoff = {until:Date.now() + wait, reason};
+        data = await indexedSearch(keyword, latest, reason);
+      }
+    }
+    if (data.complete && data.mode === 'source') {
+      if (memory.size >= 100) memory.clear();
+      memory.set(key, {time:now, data});
+      if (edge) ctx.waitUntil(edge.put(cacheUrl, new Response(JSON.stringify(data), {headers:{'Content-Type':types.json,
+        'Cache-Control':'public, max-age=' + Math.floor(ttl / 1000)}})).catch(() => {}));
+    }
+    return json(data, 200, headers);
+  } catch { return json({error:'나라일터 검색에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.'}, 502, headers); }
+  finally { inFlight--; }
+}
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/')) return publicApi(request, ctx);
+    if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', {status:405});
+    if (url.pathname === '/runtime-config.js') return new Response(
+      'window.ALJJA_API_BASE="";window.ALJJA_WORK24_ENABLED=false;window.ALJJA_OPINET_ENABLED=false;window.ALJJA_PUBLIC_SEARCH_ENABLED=true;',
+      {headers:{'Content-Type':types.js,'Cache-Control':'no-store'}});
+    const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+    if (!Object.hasOwn(ASSETS, name)) return new Response('Not found', {status:404});
+    if (name === 'public-notices.json') {
+      try {
+        const response = await fetch(SNAPSHOT, {signal:AbortSignal.timeout(6000)});
+        if (response.ok) return new Response(await response.text(), {headers:{'Content-Type':types.json,'Cache-Control':'no-store'}});
+      } catch {}
+    }
+    const bytes = Uint8Array.from(atob(ASSETS[name]), c => c.charCodeAt(0));
+    return new Response(request.method === 'HEAD' ? null : bytes, {headers:{'Content-Type':types[name.split('.').pop()] || 'application/octet-stream',
+      'Cache-Control':'no-cache', 'X-Content-Type-Options':'nosniff'}});
+  }
+};

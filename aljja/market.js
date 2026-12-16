@@ -3,6 +3,8 @@
 const MARKET_SAVED_KEY = "aljja.saved-jobs.v1";
 const market = { jobs:[], searchJobs:[], category:"all", query:"", loaded:false, loading:false, errors:[], lastList:"home", searchRequest:0, checkedAt:"", liveStatus:"" };
 let marketSearchTimer;
+let publicSearchTimer;
+let latestPublicRequest = null;
 const marketCategories = { all:"전체", delivery:"택배·배송", food:"배달", postal:"우편·집배" };
 
 function isDeliveryJob(title) {
@@ -196,9 +198,10 @@ function marketEmpty(message, query, saved = false) {
 function renderMarketList() {
   const query = market.query.trim().toLocaleLowerCase("ko-KR");
   const combined = new Map([...market.jobs, ...market.searchJobs].map((job) => [marketKey(job), job]));
+  const terms = query.split(/\s+/).filter(Boolean);
   const matches = Array.from(combined.values()).filter((job) => marketMatchesCategory(job, market.category)
-    && (!query || [job.title, job.company, job.location, marketLocation(job.location), marketSource(job)]
-      .join(" ").toLocaleLowerCase("ko-KR").includes(query)));
+    && terms.every((term) => [job.title, job.company, job.location, marketLocation(job.location), marketSource(job)]
+      .join(" ").toLocaleLowerCase("ko-KR").includes(term)));
   const list = $("#market-list");
   list.replaceChildren();
   $("#market-count").textContent = market.loaded ? matches.length.toLocaleString("ko-KR") + "개" : "";
@@ -244,6 +247,30 @@ async function publicNoticeJobs() {
   return data.jobs.map((job) => marketJob(job, "public"))
     .filter((job) => job && isDeliveryJob(job.title) && job.deadline && job.deadline >= today);
 }
+async function refreshLiveMarket() {
+  if (window.ALJJA_PUBLIC_SEARCH_ENABLED !== true || latestPublicRequest) return;
+  const note = $("#market-index-note");
+  if (note) note.textContent = "나라일터에서 최신 공고를 확인하는 중이에요.";
+  latestPublicRequest = (async () => {
+    try {
+      const data = await fetchJson(aljjaApi("public-notices?mode=latest"));
+      if (!Array.isArray(data.jobs) || !data.checkedAt) throw new Error("공고 목록 형식 오류");
+      const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+      const jobs = data.jobs.map((job) => marketJob(job, "public"))
+        .filter((job) => job && isDeliveryJob(job.title) && job.deadline >= today);
+      const merged = new Map(market.jobs.map((job) => [marketKey(job), job]));
+      jobs.forEach((job) => merged.set(marketKey(job), job));
+      market.jobs = Array.from(merged.values()).sort((a,b) => (Date.parse(b.updated) || 0) - (Date.parse(a.updated) || 0));
+      if (note) note.textContent = (data.mode === "index" ? "공개 검색 색인 · " : "나라일터 검색 · ")
+        + data.checkedAt.replace("T", " ").slice(0, 16) + " 확인"
+        + (data.complete === false ? " · 일부 검색 지연" : "");
+      renderMarketList();
+    } catch (error) {
+      if (note) note.textContent = "실시간 검색 연결 지연 · 게시 목록을 표시해요.";
+    }
+  })();
+  try { await latestPublicRequest; } finally { latestPublicRequest = null; }
+}
 async function loadMarketJobs(force = false) {
   if (market.loading || (market.loaded && !force)) { renderMarketList(); return; }
   market.loading = true; market.errors = []; renderMarketList();
@@ -265,6 +292,7 @@ async function loadMarketJobs(force = false) {
     ? "공공 공고 자동 검색 · " + market.checkedAt.replace("T", " ").slice(0, 16) + " 기준" + (delayed ? " · 갱신 지연" : "")
     : "공공 공고 검색 결과를 불러오지 못했어요.";
   renderMarketList();
+  refreshLiveMarket();
 }
 async function marketResolve(source, id) {
   const key = source + "/" + id;
@@ -352,6 +380,7 @@ $("#market-refresh").addEventListener("click", () => loadMarketJobs(true));
 const liveSearchButton = $("#market-search-live");
 liveSearchButton.hidden = window.ALJJA_PUBLIC_SEARCH_ENABLED !== true;
 async function searchPublicMarket() {
+  clearTimeout(publicSearchTimer);
   const query = market.query.trim();
   if (!/^[가-힣a-zA-Z0-9 ]{2,25}$/.test(query)) {
     market.liveStatus = "나라일터 검색어는 2~25자로 입력해 주세요."; renderMarketList(); return;
@@ -365,7 +394,9 @@ async function searchPublicMarket() {
     const jobs = data.jobs.map((job) => marketJob(job, "public")).filter((job) => job && isDeliveryJob(job.title));
     if (request !== market.searchRequest) return;
     market.searchJobs = jobs;
-    market.liveStatus = "나라일터 검색 결과 " + jobs.length.toLocaleString("ko-KR") + "개를 확인했어요.";
+    market.liveStatus = (data.mode === "index" ? "공개 색인 검색 결과 " : "나라일터 검색 결과 ")
+      + jobs.length.toLocaleString("ko-KR") + "개를 확인했어요."
+      + (data.complete === false ? " 일부 결과는 연결 지연으로 생략됐어요." : "");
   } catch (error) {
     if (request !== market.searchRequest) return;
     market.liveStatus = "나라일터 검색에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.";
@@ -387,7 +418,11 @@ $("#market-query").addEventListener("input", (event) => {
   market.liveStatus = "";
   const request = ++market.searchRequest;
   clearTimeout(marketSearchTimer);
+  clearTimeout(publicSearchTimer);
   renderMarketList();
+  if (window.ALJJA_PUBLIC_SEARCH_ENABLED === true && /^[가-힣a-zA-Z0-9 ]{2,25}$/.test(market.query.trim())) {
+    publicSearchTimer = setTimeout(searchPublicMarket, 900);
+  }
   if (window.ALJJA_WORK24_ENABLED === true && market.query.trim().length >= 2 && market.query.trim().length <= 40) {
     const query = market.query.trim();
     marketSearchTimer = setTimeout(async () => {
