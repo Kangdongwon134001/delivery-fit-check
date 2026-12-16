@@ -9,7 +9,7 @@ const compareLabels = {
   "fuel-cost":"월 유류·주행비", "vehicle-cost":"월 차량·보험비", "other-cost":"월 정비·기타비"
 };
 function emptyCompareCard() {
-  return {name:"", source:"", values:Object.fromEntries(compareFields.map((id) => [id, id === "pay-type" ? "unknown" : ""])), assumed:{}, example:false};
+  return {name:"", source:"", values:Object.fromEntries(compareFields.map((id) => [id, id === "pay-type" ? "unknown" : ""])), assumed:{}, example:false, fuel:{product:"B027", km:"", efficiency:"", price:"", date:""}};
 }
 function cleanCompareCard(raw) {
   const card = emptyCompareCard();
@@ -24,6 +24,14 @@ function cleanCompareCard(raw) {
         (raw.assumed[id] && String(raw.assumed[id].value) === card.values[id]))) card.assumed[id] = true;
   });
   card.example = raw.example === true;
+  if (raw.fuel && typeof raw.fuel === "object") {
+    if (["B027", "D047", "K015"].includes(raw.fuel.product)) card.fuel.product = raw.fuel.product;
+    ["km", "efficiency", "price"].forEach((key) => {
+      const value = String(raw.fuel[key] ?? "");
+      if (/^\d{1,8}(?:\.\d{1,2})?$/.test(value)) card.fuel[key] = value;
+    });
+    if (/^\d{8}$/.test(raw.fuel.date || "")) card.fuel.date = raw.fuel.date;
+  }
   return card;
 }
 function emptyComparison() {
@@ -225,6 +233,7 @@ function compareInput(index, id, label, options = {}) {
       const url = safeCompareSource(input.value);
       link.hidden = !url;
       if (url) link.href = url; else link.removeAttribute("href");
+      renderCompareAttribution(index);
     }
     persistComparison();
     renderCompareResult();
@@ -249,6 +258,8 @@ function compareCardView(index) {
   if (url) sourceLink.href = url;
   source.append(sourceLink);
   section.append(source);
+  const attribution = element("div"); attribution.id = "compare-attribution-" + index;
+  section.append(attribution);
   const importBox = element("details", "compare-import");
   importBox.open = !compareHasValues(index);
   importBox.append(element("summary", "", "공고 문구 또는 저장 기록에서 가져오기"));
@@ -326,6 +337,7 @@ function compareCardView(index) {
     costs.append(element("p", "research-note", "월 본인 부담액을 입력하세요. 부담이 없다고 확인한 항목은 0원이에요."));
     compareCosts.forEach((id) => costs.append(compareInput(index, id, compareLabels[id] + " (원)")));
     section.append(costs);
+    section.append(compareFuelView(index));
   }
   const assumption = element("p", "research-note");
   assumption.id = "compare-assumption-" + index;
@@ -339,6 +351,91 @@ function compareCardView(index) {
   section.append(resultButton);
   return section;
 }
+function compareFuelView(index) {
+  const card = comparison.cards[index];
+  const fuel = card.fuel;
+  const box = element("details", "compare-import fuel-calculator");
+  box.append(element("summary", "", "월 유류비 계산기"));
+  box.append(element("p", "research-note", "월 주행거리와 차량 연비를 입력하면 유류비를 계산해요."));
+  const grid = element("div", "fuel-grid");
+  const fields = {};
+  function field(key, label, choices, placeholder) {
+    const wrap = element("label", "compare-field", label);
+    const input = element(choices ? "select" : "input");
+    input.id = "fuel-" + index + "-" + key;
+    if (choices) choices.forEach(([value, text]) => {
+      const option = element("option", "", text); option.value = value; input.append(option);
+    });
+    else {
+      input.type = "number"; input.min = "0"; input.step = "0.01"; input.inputMode = "decimal";
+      input.placeholder = placeholder;
+    }
+    input.value = fuel[key];
+    input.addEventListener("input", () => {
+      fuel[key] = input.value;
+      if (key === "product" || key === "price") {
+        fuel.date = "";
+        if (key === "product") { fuel.price = ""; fields.price.value = ""; }
+      }
+      persistComparison(); update();
+    });
+    fields[key] = input; wrap.append(input); grid.append(wrap);
+  }
+  field("product", "유종", [["B027", "휘발유"], ["D047", "경유"], ["K015", "자동차용 LPG"]]);
+  field("km", "월 주행거리 (km)", null, "예: 2500");
+  field("efficiency", "연비 (km/L)", null, "예: 10");
+  field("price", "단가 (원/L)", null, "직접 입력");
+  const priceNote = element("p", "research-note");
+  const result = element("p", "fuel-result");
+  const apply = element("button", "outline-button", "월 유류비에 반영"); apply.type = "button";
+  function estimate() {
+    const km = Number(fuel.km), efficiency = Number(fuel.efficiency), price = Number(fuel.price);
+    if (!(km > 0 && efficiency > 0 && price > 0 && km <= 1000000 && efficiency <= 1000 && price < 10000)) return null;
+    const value = Math.round(km / efficiency * price);
+    return Number.isSafeInteger(value) && value <= 1000000000 ? value : null;
+  }
+  function update() {
+    const value = estimate();
+    result.textContent = value === null ? "입력 후 예상 유류비가 표시돼요." : "월 예상 유류비 " + won(value);
+    priceNote.textContent = fuel.date ? "오피넷 전국 평균 · " + fuel.date.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1.$2.$3") + " 기준" : "단가는 직접 입력할 수 있어요.";
+    apply.disabled = value === null;
+  }
+  box.append(grid);
+  if (window.ALJJA_OPINET_ENABLED === true) {
+    const fetchPrice = element("button", "outline-button", "오피넷 평균가 조회"); fetchPrice.type = "button";
+    fetchPrice.addEventListener("click", async () => {
+      fetchPrice.disabled = true;
+      const product = fuel.product;
+      try {
+        const data = await fetchJson(aljjaApi("opinet/prices"));
+        const item = data.prices && data.prices[product];
+        if (!item || !Number.isFinite(item.price) || !/^\d{8}$/.test(item.date)) throw new Error("가격 형식 오류");
+        if (fuel.product !== product) { toast("유종이 바뀌었어요. 다시 조회해 주세요."); return; }
+        if (fields.price.value && !await confirmAction("단가를 바꿀까요?", "입력한 단가가 오피넷 전국 평균가로 바뀌어요.", "평균가 적용")) return;
+        fuel.price = String(item.price); fuel.date = item.date; fields.price.value = fuel.price;
+        persistComparison(); update();
+      } catch (error) { toast("오피넷 조회에 실패했어요. 단가를 직접 입력할 수 있어요."); }
+      finally { fetchPrice.disabled = false; }
+    });
+    box.append(fetchPrice);
+  } else {
+    box.append(element("p", "research-note", "평균가 자동 조회는 오피넷 키가 설정된 로컬 서버에서 지원해요."));
+  }
+  const source = element("a", "inline-link", "오피넷 전국 평균가 ↗");
+  source.href = "https://www.opinet.co.kr/user/custapi/openApiInfoDtl.do?apiId=4";
+  source.target = "_blank"; source.rel = "noopener noreferrer";
+  box.append(priceNote, source, result, apply);
+  apply.addEventListener("click", async () => {
+    const value = estimate();
+    if (value === null) return;
+    const input = $("#compare-" + index + "-fuel-cost");
+    if (input.value && Number(input.value) !== value && !await confirmAction("유류비를 바꿀까요?", "기존 월 유류비가 계산값으로 바뀌어요.", "반영")) return;
+    input.value = String(value); input.dispatchEvent(new Event("input", {bubbles:true}));
+    toast("월 유류비에 반영했어요.");
+  });
+  update();
+  return box;
+}
 function renderCompareAssumption(index) {
   const node = $("#compare-assumption-" + index);
   if (!node) return;
@@ -346,8 +443,21 @@ function renderCompareAssumption(index) {
   node.hidden = !keys.length;
   node.textContent = keys.length ? "조사값 가정 · " + keys.map((id) => compareLabels[id]).join(", ") : "";
 }
+function renderCompareAttribution(index) {
+  const node = $("#compare-attribution-" + index);
+  if (!node) return;
+  const url = safeCompareSource(comparison.cards[index].source);
+  const work24 = url && new URL(url).hostname === "www.work24.go.kr";
+  node.hidden = !work24;
+  if (work24) {
+    const link = element("a", "inline-link", "채용정보 제공사이트로 이동 ↗");
+    link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer";
+    node.replaceChildren(link, work24Attribution());
+  } else node.replaceChildren();
+}
 function renderCompare() {
   $("#compare-cards").replaceChildren(compareCardView(0), compareCardView(1));
+  renderCompareAttribution(0); renderCompareAttribution(1);
   renderCompareAssumption(0); renderCompareAssumption(1);
   renderCompareResult();
 }

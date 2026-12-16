@@ -37,6 +37,9 @@ function element(tag, className, text) {
   if (text !== undefined) node.textContent = text;
   return node;
 }
+function aljjaApi(path) {
+  return (window.ALJJA_API_BASE || ".").replace(/\/$/, "") + "/api/" + path;
+}
 function won(value) {
   return Math.round(value).toLocaleString("ko-KR") + "원";
 }
@@ -161,6 +164,8 @@ function resetAnalysis(removeDraft = true) {
   $("#ad-error").hidden = true;
   $("#import-source").hidden = true;
   $("#work24-logo").hidden = true;
+  const attribution = $("#analysis-work24-attribution");
+  if (attribution) attribution.hidden = true;
   $("#import-source-link").removeAttribute("href");
   $("#job-ad").removeAttribute("aria-invalid");
   syncFields();
@@ -638,7 +643,7 @@ window.addEventListener("beforeunload", (event) => {
   }
 });
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
-  window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js?v=9").catch(() => {}); });
+  window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js?v=10").catch(() => {}); });
 }
 if (window.matchMedia("(display-mode: standalone)").matches || navigator.standalone) $("#install-button").hidden = true;
 resetAnalysis(false);

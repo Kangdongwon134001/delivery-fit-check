@@ -10,6 +10,8 @@ GitHub Pages에 공개된 [알짜](https://kangdongwon134001.github.io/delivery-
 
 **공고 비교**에서 두 공고의 문구를 붙여 넣거나 저장한 분석을 가져옵니다. 누락된 보수·근무·비용을 확인해 입력하면 월 잔액과 시간당 잔액을 비교합니다. 첫 공고의 시간당 잔액에 맞추려면 두 번째 공고에 필요한 보수도 표시합니다. 비용이 같은 경우 B에서 같은 비용을 선택할 수 있습니다. 비교 조건은 이 기기에 자동 저장되고 원문은 저장하지 않습니다.
 
+실제 공고 목록에서는 **A에 담기** 또는 **B에 담기**로 조건을 가져올 수 있습니다. 비교 화면의 **월 유류비 계산기**에서 주행거리, 연비, 단가를 입력하고 계산값을 월 유류비에 반영하세요. 오피넷 조회를 설정한 서버에서는 전국 평균 단가를 선택할 수 있습니다.
+
 **가상 예시 보기**로 기능을 시험할 수 있습니다. 조사값이 적용된 기록에는 가정 표시를 유지합니다.
 
 ## 한 공고 분석
@@ -24,20 +26,28 @@ GitHub Pages에 공개된 [알짜](https://kangdongwon134001.github.io/delivery-
 
 **실제 공고**에서 쿠팡 채용의 Greenhouse 공개 Job Board API를 조회할 수 있습니다. 한국 근무지의 배송·배달 관련 제목을 골라 표시하며, 운영직도 포함됩니다. 공고를 불러오면 원문 링크를 확인하고 기존 분석 화면에서 조건을 검토할 수 있습니다. 공개 API 조회에는 별도 키가 필요 없습니다. 수익 계산에 필요한 단가·물량·비용이 공고에 없으면 직접 확인해야 합니다.
 
-고용24는 기사 공고 검색에 더 적합하지만 승인된 이용기관의 인증키가 필요합니다. GitHub Pages에서는 고용24 선택이 비활성화됩니다. 승인 범위에 해당하는 경우에만 로컬 서버를 이용하세요.
+고용24는 기사 공고 검색에 더 적합하지만 승인된 이용기관의 인증키가 필요합니다. 상용직과 일용직을 나누어 조회할 수 있습니다. 오피넷 전국 평균 유가도 인증키가 필요합니다. 인증 서버가 없는 GitHub Pages에서는 고용24 조회와 유가 자동 조회가 비활성화되고, 공개 채용 조회와 수동 유류비 계산은 계속 사용할 수 있습니다.
 
-1. 고용24의 [API 신청 안내](https://www.work24.go.kr/cm/e/a/0110/selectOpenApiIntro.do)를 확인하고 기관 승인 및 이용 범위를 확인합니다.
-2. 이 폴더에서 PowerShell을 열고 아래 명령을 실행합니다. 키를 코드나 GitHub에 넣지 마세요.
+1. 고용24의 [API 신청 안내](https://www.work24.go.kr/cm/e/a/0110/selectOpenApiIntro.do)와 오피넷의 [API 신청 안내](https://www.opinet.co.kr/user/custapi/custApiInfo.do)를 확인합니다. 고용24는 기업회원 승인과 이용 범위 확인이 필요합니다.
+2. 이 폴더에서 PowerShell을 열고 발급받은 키를 환경변수로 설정합니다. 필요한 키만 설정해도 됩니다. 키를 코드나 GitHub에 넣지 마세요.
 
 ```powershell
 $secret = Read-Host "승인된 고용24 인증키" -AsSecureString
 $env:WORK24_AUTH_KEY = [System.Net.NetworkCredential]::new("", $secret).Password
+$secret = Read-Host "오피넷 인증키" -AsSecureString
+$env:OPINET_API_KEY = [System.Net.NetworkCredential]::new("", $secret).Password
 python work24-server.py
 ```
 
-3. 표시된 `http://127.0.0.1:8765/`에서 **실제 공고 → 고용24**를 선택합니다. 종료 후 `Remove-Item Env:WORK24_AUTH_KEY`로 환경변수를 지웁니다.
+3. 표시된 `http://127.0.0.1:8765/`에서 **실제 공고 → 고용24** 또는 **공고 비교 → 월 유류비 계산기**를 이용합니다. 종료 후 `Remove-Item Env:WORK24_AUTH_KEY, Env:OPINET_API_KEY`로 환경변수를 지웁니다.
 
-로컬 서버는 승인 키를 요청에만 사용하고 브라우저에는 전달하지 않습니다. 조회 응답은 서버 메모리에서 최대 60초 캐시됩니다. 공식 [채용정보 API 명세](https://www.work24.go.kr/cm/e/a/0110/selectOpenApiSvcInfo.do?fullApiSvcId=000000000000000000000000000000) 및 [공공데이터 이용허락범위](https://www.data.go.kr/data/3038225/openapi.do)를 확인하세요. 고용24와 기업 공고의 상업적 사용은 별도 권한과 조건 확인이 필요합니다.
+서버는 키를 요청에만 사용하고 브라우저에는 전달하지 않습니다. 공고는 60초, 유가는 30분 동안 서버 메모리에 캐시합니다. 공식 [채용정보 API 명세](https://www.work24.go.kr/cm/e/a/0110/selectOpenApiSvcInfo.do?fullApiSvcId=000000000000000000000000000000), [공공데이터 이용허락범위](https://www.data.go.kr/data/3038225/openapi.do), [오피넷 평균가 명세](https://www.opinet.co.kr/user/custapi/openApiInfoDtl.do?apiId=4)를 확인하세요. 고용24 공공데이터는 비영리·변경금지 조건이 안내되어 있어 상업화 전 별도 이용 권한을 확인해야 합니다.
+
+### GitHub Pages에서 인증 API 사용
+
+HTTPS 서버를 별도로 운영할 권한과 키가 있다면 이 폴더의 `Dockerfile` 또는 `python work24-server.py`로 API 서버를 배포할 수 있습니다. 서버 환경변수에 `WORK24_AUTH_KEY`, `OPINET_API_KEY` 중 발급받은 키를 설정합니다. `ALJJA_ALLOWED_ORIGIN`에는 `https://kangdongwon134001.github.io`처럼 Pages의 출처만, `ALJJA_PUBLIC_HOST`에는 HTTPS API 서버의 호스트명만 입력합니다. 호스팅 환경의 `PORT`도 사용합니다. `/healthz`는 상태 확인 경로입니다.
+
+서버가 준비되면 `runtime-config.js`의 `ALJJA_API_BASE`에 API 서버의 HTTPS 주소를 넣고, 키를 설정한 서비스의 `ALJJA_WORK24_ENABLED`, `ALJJA_OPINET_ENABLED`만 `true`로 바꿔 Pages에 배포합니다. 키는 이 파일에 넣지 않습니다. 서버는 지정 출처만 허용하고 외부 호출량과 동시 요청을 제한합니다. 출처 제한은 인증 수단이 아니므로 공개 운영 시 별도의 인증, 지속적인 호출량 모니터링과 제공기관 이용 조건 검토가 필요합니다.
 
 ## 누락 조건 조사
 
@@ -57,5 +67,5 @@ python work24-server.py
 
 ## 배포 파일
 
-index.html, styles.css, app.js, jobs.js, research.js, runtime-config.js, manifest.webmanifest, sw.js와 아이콘 파일을 같은 폴더에 배치합니다. GitHub Pages에서는 별도 빌드 없이 실행됩니다. make-icons.py는 아이콘을 다시 만들 때 사용하는 개발용 파일입니다.
+index.html, styles.css, app.js, jobs.js, research.js, compare.js, runtime-config.js, manifest.webmanifest, sw.js와 아이콘 파일을 같은 폴더에 배치합니다. GitHub Pages에서는 별도 빌드 없이 실행됩니다. make-icons.py는 아이콘을 다시 만들 때 사용하는 개발용 파일입니다.
 

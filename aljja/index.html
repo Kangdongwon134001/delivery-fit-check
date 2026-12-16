@@ -11,12 +11,12 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=9">
-  <script src="runtime-config.js?v=9" defer></script>
-  <script src="app.js?v=9" defer></script>
-  <script src="jobs.js?v=9" defer></script>
-  <script src="research.js?v=9" defer></script>
-  <script src="compare.js?v=9" defer></script>
+  <link rel="stylesheet" href="styles.css?v=10">
+  <script src="runtime-config.js?v=10" defer></script>
+  <script src="app.js?v=10" defer></script>
+  <script src="jobs.js?v=10" defer></script>
+  <script src="research.js?v=10" defer></script>
+  <script src="compare.js?v=10" defer></script>
 </head>
 <body>
   <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -130,6 +130,10 @@
             <div class="jobs-controls">
               <label for="jobs-source">공고 출처</label>
               <select id="jobs-source"><option value="coupang">쿠팡 채용 · Greenhouse</option><option value="work24" disabled>고용24 · 승인 서버 필요</option></select>
+              <div id="jobs-employment-wrap" hidden>
+                <label for="jobs-employment">고용24 채용 구분</label>
+                <select id="jobs-employment"><option value="1">상용직</option><option value="2">일용직</option></select>
+              </div>
               <label for="jobs-keyword">검색어</label>
               <div class="jobs-search"><input id="jobs-keyword" maxlength="40" placeholder="예: 배달, 배송, 운영"><button id="jobs-refresh" type="button" class="outline-button">조회</button></div>
             </div>

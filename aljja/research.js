@@ -91,7 +91,7 @@ async function loadResearchJobs(role) {
   const list = $("#research-live-results");
   list.replaceChildren(element("p", "research-note", "고용24 유사 공고를 조회하고 있어요."));
   try {
-    const response = await fetchJson("./api/work24/jobs?keyword=" + encodeURIComponent(data.keyword));
+    const response = await fetchJson(aljjaApi("work24/jobs?keyword=" + encodeURIComponent(data.keyword)));
     if (request !== liveRequest || validResearchRole(state.researchRole) !== role) return;
     if (!Array.isArray(response.jobs)) throw new Error("공고 형식 오류");
     const jobs = response.jobs.filter((job) => job && data.titlePattern.test(job.title || "") && safeJobUrl(job.url, "work24")).slice(0, 3);

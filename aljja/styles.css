@@ -169,6 +169,8 @@ main:focus { outline: none; }
 .jobs-attribution { margin-top: 18px; }
 .import-source { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; color: var(--muted); font-size: 13px; }
 .import-source img { width: 70px; height: auto; }
+.work24-attribution { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.work24-attribution img { width: 70px; height: auto; flex: none; }
 .import-source a { color: var(--yellow-ink); text-decoration: underline; text-underline-offset: 3px; }
 .surface-heading { min-height: 59px; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); }
 .surface-heading h2, .guide-panel h2 { font-size: 19px; font-weight: 750; }
@@ -304,6 +306,11 @@ textarea::placeholder, input::placeholder { color: var(--subtle); opacity: 1; }
 .compare-import summary { cursor: pointer; font-size: 13px; font-weight: 700; }
 .compare-import textarea, .compare-import button, .compare-import select { margin-top: 8px; }
 .compare-import textarea { resize: vertical; }
+.fuel-calculator > p, .fuel-calculator > a { display: block; margin-top: 8px; }
+.fuel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.fuel-grid .compare-field:first-child { grid-column: 1 / -1; }
+.fuel-result { font-weight: 700; color: var(--ink); }
+.fuel-calculator button:disabled { opacity: .55; cursor: not-allowed; }
 .compare-shared { white-space: normal; min-height: 36px; }
 .compare-current { margin-top: 8px; }
 .compare-card > .outline-button { justify-self: start; }

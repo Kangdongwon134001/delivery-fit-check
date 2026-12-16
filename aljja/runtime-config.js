@@ -1,2 +1,5 @@
-// GitHub Pages에서는 공개 API만 사용합니다. 승인된 로컬 서버가 이 값을 제공합니다.
+// HTTPS API 서버를 배포한 뒤 주소와 사용 가능한 연동만 설정하세요.
+// 인증키는 이 파일에 넣지 마세요. 로컬 서버는 이 설정을 직접 제공합니다.
+window.ALJJA_API_BASE = "";
 window.ALJJA_WORK24_ENABLED = false;
+window.ALJJA_OPINET_ENABLED = false;
