@@ -19,6 +19,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 ROOT = Path(__file__).resolve().parent
 KEY = os.environ.get("WORK24_AUTH_KEY", "").strip()
+SARAMIN_KEY = os.environ.get("SARAMIN_API_KEY", "").strip()
 OPINET_KEY = os.environ.get("OPINET_API_KEY", "").strip()
 PORT = int(os.environ.get("PORT", "8765"))
 ALLOWED_ORIGIN = os.environ.get("ALJJA_ALLOWED_ORIGIN", "").strip().rstrip("/")
@@ -55,6 +56,9 @@ CALL_TIMES = []
 UPSTREAM_SLOTS = threading.BoundedSemaphore(4)
 PUBLIC_SLOTS = threading.BoundedSemaphore(2)
 PUBLIC_CALLS = []
+SARAMIN_BUDGET = {"day": None, "count": 0}
+SARAMIN_LOCK = threading.Lock()
+SARAMIN_SLOT = threading.BoundedSemaphore(1)
 spec = importlib.util.spec_from_file_location("aljja_public_search", ROOT / "search-public-notices.py")
 public_search = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(public_search)
@@ -127,6 +131,73 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 OPENER = build_opener(NoRedirect())
+
+def search_saramin():
+    """Fetch only the approved public job-search endpoint, with a bounded daily budget."""
+    if not SARAMIN_SLOT.acquire(blocking=False):
+        raise RateLimitError()
+    try:
+        return _search_saramin()
+    finally:
+        SARAMIN_SLOT.release()
+
+def _search_saramin():
+    cache_key = ("saramin",)
+    now = time.monotonic()
+    with LOCK:
+        cached = CACHE.get(cache_key)
+        if cached and now - cached[0] < 3600:
+            return cached[1]
+        day = datetime.now(timezone(timedelta(hours=9))).date()
+    with SARAMIN_LOCK:
+        if SARAMIN_BUDGET["day"] != day:
+            SARAMIN_BUDGET.update(day=day, count=0)
+        if SARAMIN_BUDGET["count"] + 6 > 480:
+            raise RateLimitError()
+        SARAMIN_BUDGET["count"] += 6
+    jobs = {}
+    role = re.compile(r"택배\s*기사|배송\s*기사|배달\s*기사|납품\s*기사|배송원|배달원|택배원|집배원")
+    excluded = re.compile(r"합격|면접|서류전형|취소|모니터링|운영|관리|기획|전략|센터장|사무원|발표|manager|operation|monitor", re.I)
+    for keyword in ("택배기사", "배송기사", "배달기사", "납품기사", "배송원", "배달원"):
+        url = "https://oapi.saramin.co.kr/job-search?" + urlencode({
+            "access-key": SARAMIN_KEY, "keywords": keyword, "start": "0", "count": "50", "sort": "pd"})
+        request = Request(url, headers={"Accept": "application/json"})
+        with OPENER.open(request, timeout=12) as response:
+            raw = response.read(2_000_001)
+        if len(raw) > 2_000_000:
+            raise ValueError("Invalid response")
+        data = json.loads(raw)
+        items = data.get("jobs", {}).get("job", [])
+        if not isinstance(items, list):
+            raise ValueError("Invalid response")
+        for item in items:
+            job_id = str(item.get("id", ""))
+            title = str((item.get("position") or {}).get("title") or "").strip()
+            original = urlsplit(str(item.get("url") or ""))
+            if (not re.fullmatch(r"\d{1,12}", job_id) or not role.search(title) or excluded.search(title)
+                    or str(item.get("active")) != "1" or original.hostname not in {"www.saramin.co.kr", "saramin.co.kr"}
+                    or original.path != "/zf_user/jobs/relay/view"
+                    or parse_qs(original.query).get("rec_idx", [""])[0] != job_id):
+                continue
+            expires = int(item.get("expiration-timestamp") or 0)
+            close_type = str((item.get("close-type") or {}).get("code") or "")
+            if close_type == "1" and expires and expires < datetime.now().timestamp():
+                continue
+            published = int(item.get("posting-timestamp") or 0)
+            link = "https://www.saramin.co.kr/zf_user/jobs/relay/view?" + urlencode({
+                "rec_idx": job_id, "utm_source": "job-search-api", "utm_medium": "api",
+                "utm_campaign": "saramin-job-search-api"})
+            jobs[job_id] = {
+                "id": job_id, "title": title[:200], "company": str((item.get("company") or {}).get("name") or "")[:100],
+                "location": str(((item.get("position") or {}).get("location") or {}).get("name") or "")[:120],
+                "salary": str((item.get("salary") or {}).get("name") or "")[:100], "url": link,
+                "updated": datetime.fromtimestamp(published, timezone.utc).date().isoformat() if 0 < published < 253402214400 else "",
+                "deadline": datetime.fromtimestamp(expires + 9 * 3600, timezone.utc).date().isoformat()
+                    if close_type == "1" and 0 < expires < 253402214400 - 9 * 3600 else ""}
+    result = sorted(jobs.values(), key=lambda item: item["updated"], reverse=True)
+    with LOCK:
+        CACHE[cache_key] = (now, result)
+    return result
 
 
 def call_work24(detail=False, keyword="", job_id="", employment="1"):
@@ -290,7 +361,7 @@ class Handler(BaseHTTPRequestHandler):
         elif parsed.path.startswith("/api/") and self.headers.get("Sec-Fetch-Site", "same-origin") not in {"same-origin", "none"}:
             return self.send_json(403, {"error": "외부 요청은 허용하지 않아요."})
         if parsed.path == "/api/status":
-            return self.send_json(200, {"work24": bool(KEY), "opinet": bool(OPINET_KEY), "publicSearch": True})
+            return self.send_json(200, {"work24": bool(KEY), "saramin": bool(SARAMIN_KEY), "opinet": bool(OPINET_KEY), "publicSearch": True})
         if parsed.path == "/runtime-config.js":
             config = ("window.ALJJA_WORK24_ENABLED = " + ("true" if KEY else "false") + ";\n"
                       + "window.ALJJA_OPINET_ENABLED = " + ("true" if OPINET_KEY else "false") + ";\n"
@@ -313,6 +384,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(429, {"error": "검색 요청이 많아요. 잠시 후 다시 시도해 주세요."})
             except (OSError, ValueError, RuntimeError):
                 return self.send_json(502, {"error": "나라일터 검색에 연결하지 못했어요."})
+        if parsed.path == "/api/saramin/jobs":
+            if not SARAMIN_KEY:
+                return self.send_json(503, {"error": "승인된 사람인 인증키가 필요해요."})
+            try:
+                return self.send_json(200, {"jobs": search_saramin()})
+            except RateLimitError:
+                return self.send_json(429, {"error": "사람인 조회 한도에 도달했어요."})
+            except (HTTPError, URLError, TimeoutError, ValueError, TypeError, OverflowError):
+                return self.send_json(502, {"error": "사람인 조회에 실패했어요. 승인 상태를 확인하세요."})
         if parsed.path == "/api/opinet/prices":
             if not OPINET_KEY:
                 return self.send_json(503, {"error": "오피넷 인증키가 필요해요."})

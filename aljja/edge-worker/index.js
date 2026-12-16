@@ -18,12 +18,141 @@ let fuelPending = null;
 let fuelRetryAt = 0;
 let fuelFailure = 'KEY_MISSING';
 let publicFuelCache = null;
+const work24Cache = new Map();
+const work24Calls = [];
+let work24InFlight = 0;
+const WORK24_BASE = 'https://www.work24.go.kr/cm/openApi/call/wk/';
+const SARAMIN_ROLES = ['택배기사','배송기사','배달기사','납품기사','배송원','배달원'];
+let saraminCache = null;
+let saraminPending = null;
+let saraminRetryAt = 0;
+let saraminBudget = {day:'', count:0};
 const types = {html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',
   json:'application/json; charset=utf-8',svg:'image/svg+xml',png:'image/png',webmanifest:'application/manifest+json'};
 
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {status, headers:{'Content-Type':types.json, 'Cache-Control':'no-store',
     'X-Content-Type-Options':'nosniff', ...headers}});
+}
+
+// Work24 credentials stay in the server environment. Only approved API fields are returned.
+function work24Tag(xml, name) {
+  const match = xml.match(new RegExp('<' + name + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + name + '>', 'i'));
+  if (!match) return '';
+  return decodeText(match[1].replace(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/, '$1')).trim();
+}
+function work24Date(value) {
+  const match = String(value || '').match(/^(\d{4})[.\-/]?(\d{2})[.\-/]?(\d{2})/);
+  return match ? match.slice(1).join('-') : '';
+}
+function work24Url(id) {
+  return 'https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?' + new URLSearchParams({
+    wantedAuthNo:id, infoTypeCd:'VALIDATION', infoTypeGroup:'tb_workinfoworknet'});
+}
+export function parseWork24List(xml) {
+  if (xml.length > 2000000 || /<!DOCTYPE|<!ENTITY/i.test(xml) || !/<wantedRoot(?:\s|>)/i.test(xml)) throw new Error('WORK24_SCHEMA');
+  const jobs = [];
+  for (const match of xml.matchAll(/<wanted(?:\s[^>]*)?>([\s\S]*?)<\/wanted>/gi)) {
+    const item = match[1], id = work24Tag(item, 'wantedAuthNo'), title = work24Tag(item, 'title');
+    const source = work24Tag(item, 'infoSvc');
+    if (!/^[a-z0-9]{5,30}$/i.test(id) || !ROLE.test(title) || EXCLUDE.test(title)
+        || /관리|기획|전략|센터장|manager|operation|monitor/i.test(title)
+        || source !== 'VALIDATION') continue;
+    const salary = [work24Tag(item, 'salTpNm'), work24Tag(item, 'sal')].filter(Boolean).join(' ');
+    jobs.push({id, title:title.slice(0,200), company:work24Tag(item,'company').slice(0,100),
+      location:work24Tag(item,'region').slice(0,120), salary:salary.slice(0,100), url:work24Url(id),
+      updated:work24Date(work24Tag(item,'smodifyDtm')) || work24Date(work24Tag(item,'regDt')),
+      deadline:work24Date(work24Tag(item,'closeDt'))});
+  }
+  return jobs;
+}
+export function parseWork24Detail(xml, expectedId) {
+  if (xml.length > 2000000 || /<!DOCTYPE|<!ENTITY/i.test(xml) || !/<wantedDtl(?:\s|>)/i.test(xml)
+      || work24Tag(xml,'wantedAuthNo') !== expectedId) throw new Error('WORK24_SCHEMA');
+  const wanted = xml.match(/<wantedInfo(?:\s[^>]*)?>([\s\S]*?)<\/wantedInfo>/i)?.[1];
+  const corp = xml.match(/<corpInfo(?:\s[^>]*)?>([\s\S]*?)<\/corpInfo>/i)?.[1] || '';
+  if (!wanted) throw new Error('WORK24_SCHEMA');
+  const description = ['salTpNm','workdayWorkhrCont','jobCont','etcHopeCont']
+    .map(tag => work24Tag(wanted,tag)).filter(Boolean).join('\n').slice(0,7800);
+  return {title:work24Tag(wanted,'wantedTitle').slice(0,200), company:work24Tag(corp,'corpNm').slice(0,100),
+    location:work24Tag(wanted,'workRegion').slice(0,120), salary:work24Tag(wanted,'salTpNm').slice(0,100), description};
+}
+async function work24Request(env, detail, keyword, employment, id) {
+  const cacheKey = JSON.stringify([detail,keyword,employment,id]);
+  const now = Date.now(), hit = work24Cache.get(cacheKey);
+  if (hit && now - hit.time < 300000) return hit.data;
+  while (work24Calls.length && now - work24Calls[0] > 60000) work24Calls.shift();
+  if (work24Calls.length >= 30 || work24InFlight >= 3) throw new Error('WORK24_LIMIT');
+  work24Calls.push(now); work24InFlight++;
+  try {
+    const url = new URL(WORK24_BASE + (detail ? 'callOpenApiSvcInfo210D01.do' : 'callOpenApiSvcInfo210L01.do'));
+    url.search = new URLSearchParams(detail
+      ? {authKey:env.WORK24_AUTH_KEY, callTp:'D', returnType:'XML', wantedAuthNo:id, infoSvc:'VALIDATION'}
+      : {authKey:env.WORK24_AUTH_KEY, callTp:'L', returnType:'XML', startPage:'1', display:'100', keyword, empTpGb:employment});
+    const response = await fetch(url, {redirect:'error', signal:AbortSignal.timeout(12000)});
+    if (!response.ok) throw new Error('WORK24_UPSTREAM');
+    const xml = await response.text();
+    const data = detail ? parseWork24Detail(xml,id) : parseWork24List(xml);
+    if (work24Cache.size >= 100) work24Cache.clear();
+    work24Cache.set(cacheKey, {time:now,data});
+    return data;
+  } finally { work24InFlight--; }
+}
+
+// The approved Saramin API may be used for free, non-resold testing only.
+// Keep the access key on the server and return only fields needed for the listing.
+export function parseSaramin(data, today = Date.now()) {
+  if (data?.jobs && !data.jobs.job && Number(data.jobs.count) === 0 && Number(data.jobs.total) === 0) return [];
+  if (!data || !Array.isArray(data.jobs?.job)) throw new Error('SARAMIN_SCHEMA');
+  return data.jobs.job.flatMap(item => {
+    const id = String(item.id || ''), title = String(item.position?.title || '').trim();
+    const url = new URL('https://www.saramin.co.kr/zf_user/jobs/relay/view');
+    let original;
+    try { original = new URL(item.url); } catch { return []; }
+    if (!/^\d{1,12}$/.test(id) || !title || !ROLE.test(title) || EXCLUDE.test(title)
+        || /관리|기획|전략|센터장|manager|operation|monitor/i.test(title)
+        || String(item.active) !== '1' || !['www.saramin.co.kr','saramin.co.kr'].includes(original.hostname)
+        || original.pathname !== url.pathname || original.searchParams.get('rec_idx') !== id) return [];
+    const expires = Number(item['expiration-timestamp']);
+    const closeType = String(item['close-type']?.code || '');
+    if (closeType === '1' && expires > 0 && expires * 1000 < today) return [];
+    url.search = new URLSearchParams({rec_idx:id, utm_source:'job-search-api', utm_medium:'api', utm_campaign:'saramin-job-search-api'});
+    const published = Number(item['posting-timestamp']);
+    return [{id, title:title.slice(0,200), company:String(item.company?.name || '').slice(0,100),
+      location:String(item.position?.location?.name || '').slice(0,120), salary:String(item.salary?.name || '').slice(0,100),
+      url:url.href, updated:published > 0 && published < 253402214400 ? new Date(published * 1000).toISOString().slice(0,10) : '',
+      deadline:closeType === '1' && expires > 0 && expires < 253402214400
+        ? new Date(expires * 1000 + 9 * 3600000).toISOString().slice(0,10) : ''}];
+  });
+}
+async function saraminJobs(env) {
+  const now = Date.now();
+  if (saraminCache && now - saraminCache.time < 3600000) return saraminCache.data;
+  if (saraminPending) return saraminPending;
+  if (now < saraminRetryAt) throw new Error('SARAMIN_BACKOFF');
+  const day = new Date(now + 9 * 3600000).toISOString().slice(0,10);
+  if (saraminBudget.day !== day) saraminBudget = {day, count:0};
+  if (saraminBudget.count + SARAMIN_ROLES.length > 480) throw new Error('SARAMIN_LIMIT');
+  saraminBudget.count += SARAMIN_ROLES.length;
+  saraminPending = (async () => {
+    const unique = new Map();
+    const fetchRole = async keyword => {
+      const url = new URL('https://oapi.saramin.co.kr/job-search');
+      url.search = new URLSearchParams({'access-key':env.SARAMIN_API_KEY, keywords:keyword, start:'0', count:'50', sort:'pd'});
+      const response = await fetch(url, {headers:{Accept:'application/json'}, redirect:'error', signal:AbortSignal.timeout(8000)});
+      if (!response.ok) throw new Error('SARAMIN_UPSTREAM');
+      for (const job of parseSaramin(await response.json(), now)) unique.set(job.id, job);
+    };
+    for (let i = 0; i < SARAMIN_ROLES.length; i += 3) {
+      await Promise.all(SARAMIN_ROLES.slice(i, i + 3).map(fetchRole));
+    }
+    const data = Array.from(unique.values()).sort((a,b) => b.updated.localeCompare(a.updated));
+    saraminCache = {time:now, data};
+    return data;
+  })();
+  try { return await saraminPending; }
+  catch (error) { saraminRetryAt = Date.now() + 300000; throw error; }
+  finally { saraminPending = null; }
 }
 function kstDate() { return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); }
 function kstNow() { return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 16) + '+09:00'; }
@@ -246,7 +375,31 @@ async function publicApi(request, env, ctx) {
   }
   if (request.method !== 'GET') return json({error:'GET만 지원해요.'}, 405, headers);
   const url = new URL(request.url);
-  if (url.pathname === '/api/status') return json({publicSearch:true, work24:false, opinet:!!env.OPINET_API_KEY}, 200, headers);
+  if (url.pathname === '/api/status') return json({publicSearch:true, work24:!!env.WORK24_AUTH_KEY,
+    saramin:!!env.SARAMIN_API_KEY, opinet:!!env.OPINET_API_KEY}, 200, headers);
+  if (url.pathname === '/api/saramin/jobs') {
+    if (!env.SARAMIN_API_KEY) return json({error:'승인된 사람인 인증키가 필요해요.', code:'KEY_MISSING'}, 503, headers);
+    try { return json({jobs:await saraminJobs(env)}, 200, headers); }
+    catch { return json({error:'사람인 공고 조회에 실패했어요. 승인 상태를 확인해 주세요.', code:'UPSTREAM_UNAVAILABLE'}, 502, headers); }
+  }
+  if (url.pathname.startsWith('/api/work24/')) {
+    if (!env.WORK24_AUTH_KEY) return json({error:'승인된 고용24 인증키가 필요해요.', code:'KEY_MISSING'}, 503, headers);
+    const detail = url.pathname === '/api/work24/job';
+    if (!detail && url.pathname !== '/api/work24/jobs') return json({error:'찾을 수 없어요.'}, 404, headers);
+    const id = (url.searchParams.get('id') || '').trim();
+    const keyword = (url.searchParams.get('keyword') || '배송기사').trim();
+    const employment = url.searchParams.get('employment') || '1';
+    if (detail ? !/^[a-z0-9]{5,30}$/i.test(id) : !/^[가-힣a-zA-Z0-9 ]{2,25}$/.test(keyword) || !['1','2'].includes(employment)) {
+      return json({error:'검색 조건을 확인해 주세요.'}, 400, headers);
+    }
+    try {
+      const data = await work24Request(env, detail, detail ? '' : keyword, detail ? '' : employment, detail ? id : '');
+      return json(detail ? data : {jobs:data}, 200, headers);
+    } catch (error) {
+      if (error.message === 'WORK24_LIMIT') return json({error:'조회 요청이 많아요. 잠시 후 다시 시도해 주세요.'}, 429, headers);
+      return json({error:'고용24 조회에 실패했어요. 인증키와 승인 범위를 확인해 주세요.', code:'UPSTREAM_UNAVAILABLE'}, 502, headers);
+    }
+  }
   if (url.pathname === '/api/opinet/prices') return json(await fuelPrices(env, ctx, url.origin), 200, headers);
   if (url.pathname !== '/api/public-notices') return json({error:'찾을 수 없어요.'}, 404, headers);
   const latest = url.searchParams.get('mode') === 'latest';
@@ -293,7 +446,7 @@ export default {
     if (url.pathname.startsWith('/api/')) return publicApi(request, env || {}, ctx);
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', {status:405});
     if (url.pathname === '/runtime-config.js') return new Response(
-      'window.ALJJA_API_BASE="";window.ALJJA_WORK24_ENABLED=false;window.ALJJA_OPINET_ENABLED=true;window.ALJJA_PUBLIC_SEARCH_ENABLED=true;',
+      'window.ALJJA_API_BASE="";window.ALJJA_WORK24_ENABLED=' + (!!env?.WORK24_AUTH_KEY) + ';window.ALJJA_OPINET_ENABLED=true;window.ALJJA_PUBLIC_SEARCH_ENABLED=true;',
       {headers:{'Content-Type':types.js,'Cache-Control':'no-store'}});
     const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
     if (!Object.hasOwn(ASSETS, name)) return new Response('Not found', {status:404});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker, {parseNotices, robotsAllows, parseFuelPrices} from './dist/index.js';
+import worker, {parseNotices, robotsAllows, parseFuelPrices, parseWork24List, parseWork24Detail, parseSaramin} from './dist/index.js';
 
 const row = (id, title, date='2026-12-24') => `<tr><td>1</td><td><a href="javascript:fn_apmView('020', '${id}')">${title}</a></td><td>수원우체국</td><td>2026-12-16</td><td>${date}</td><td>1</td></tr>`;
 test('parses public metadata and excludes expired or unrelated roles', () => {
@@ -68,4 +68,47 @@ test('uses the dated snapshot without a configured key and keeps the key server-
     const text = await response.text();
     assert.equal(JSON.parse(text).mode, 'live'); assert.ok(!text.includes('test-secret'));
   } finally { globalThis.fetch = original; }
+});
+
+test('parses only delivery roles and validates Work24 detail identifiers', () => {
+  const item = (id, title, source='VALIDATION') => `<wanted><wantedAuthNo>${id}</wantedAuthNo><title>${title}</title><infoSvc>${source}</infoSvc><company>배송회사</company><region>서울</region><salTpNm>월급</salTpNm><sal>300만원</sal><closeDt>2026-12-31</closeDt></wanted>`;
+  const jobs = parseWork24List('<wantedRoot>' + item('K123456', '택배기사') + item('K123457', '배송기사 운영') + item('K123458', '배송기사', 'OTHER') + '</wantedRoot>');
+  assert.equal(jobs.length, 1); assert.equal(jobs[0].salary, '월급 300만원');
+  assert.match(jobs[0].url, /wantedAuthNo=K123456/);
+  const detail = '<wantedDtl><wantedAuthNo>K123456</wantedAuthNo><corpInfo><corpNm>배송회사</corpNm></corpInfo><wantedInfo><wantedTitle>택배기사</wantedTitle><jobCont>택배 배송</jobCont><workRegion>서울</workRegion><salTpNm>월급 300만원</salTpNm></wantedInfo></wantedDtl>';
+  assert.equal(parseWork24Detail(detail, 'K123456').company, '배송회사');
+  assert.throws(() => parseWork24Detail(detail, 'K999999'));
+  assert.throws(() => parseWork24List('<!DOCTYPE x><wantedRoot/>'));
+});
+
+test('checks Saramin active jobs and original links, with no key exposed', async () => {
+  const job = {id:'1234', active:1, url:'http://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=1234',
+    company:{name:'배송회사'}, position:{title:'택배기사', location:{name:'서울'}}, salary:{name:'3,000~4,000만원'}, 'close-type':{code:'2'}};
+  const data = {jobs:{job:[job, {...job, id:'1235', active:0}, {...job, id:'1236', url:'https://evil.test/'},
+    {...job, id:'1237', position:{title:'배송기사 운영'}}]}};
+  assert.equal(parseSaramin(data).length, 1);
+  assert.throws(() => parseSaramin({result:{code:2}}));
+  const call = env => worker.fetch(new Request('https://example.test/api/saramin/jobs'), env, {waitUntil(){}});
+  assert.equal((await call({})).status, 503);
+  assert.equal((await (await worker.fetch(new Request('https://example.test/api/status'), {SARAMIN_API_KEY:'test-secret'}, {})).json()).saramin, true);
+  const original = globalThis.fetch; let count = 0;
+  globalThis.fetch = async url => {
+    const target = new URL(url); count++;
+    assert.equal(target.hostname, 'oapi.saramin.co.kr');
+    assert.equal(target.searchParams.get('access-key'), 'test-secret');
+    return Response.json(data);
+  };
+  try {
+    const response = await call({SARAMIN_API_KEY:'test-secret'}), body = await response.text();
+    assert.equal(response.status, 200); assert.equal(JSON.parse(body).jobs.length, 1);
+    assert.ok(!body.includes('test-secret')); assert.equal(count, 6);
+    await call({SARAMIN_API_KEY:'test-secret'}); assert.equal(count, 6);
+  } finally { globalThis.fetch = original; }
+});
+
+test('Work24 reports missing keys and validates input before upstream calls', async () => {
+  const call = (path, env) => worker.fetch(new Request('https://example.test' + path), env, {waitUntil(){}});
+  assert.equal((await call('/api/work24/jobs', {})).status, 503);
+  assert.equal((await call('/api/work24/job?id=../x', {WORK24_AUTH_KEY:'test-secret'})).status, 400);
+  assert.equal((await call('/api/work24/jobs?keyword=x', {WORK24_AUTH_KEY:'test-secret'})).status, 400);
 });

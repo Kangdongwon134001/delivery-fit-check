@@ -33,6 +33,10 @@ async function fetchJson(url) {
 function safeJobUrl(raw, source) {
   try {
     const url = new URL(raw);
+    if (source === "saramin") {
+      return url.origin === "https://www.saramin.co.kr" && url.pathname === "/zf_user/jobs/relay/view"
+        && /^\d{1,12}$/.test(url.searchParams.get("rec_idx") || "") && !url.hash ? url.href : "";
+    }
     if (source === "public") {
       if (url.origin === "https://www.gojobs.go.kr" && url.pathname === "/apmView.do"
           && /^\?empmnsn=\d{1,12}$/.test(url.search) && !url.hash) return url.href;
@@ -146,6 +150,7 @@ function htmlToText(value) {
 }
 
 async function fetchLiveJobDescription(job, source) {
+  if (source === "saramin") return "상세 직무와 근무 조건은 사람인 원문에서 확인해 주세요.";
   if (source === "coupang" && !/^\d+$/.test(job.id)) throw new Error("공고 번호 오류");
   if (source === "work24" && !/^[A-Z0-9]{5,30}$/i.test(job.id)) throw new Error("공고 번호 오류");
   const data = source === "coupang"

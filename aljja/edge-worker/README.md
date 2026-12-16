@@ -13,7 +13,7 @@ node --test test.mjs
 
 `dist/index.js`는 정적 화면 파일을 포함한 Worker ES 모듈입니다. `/api/status`와 `/api/public-notices?mode=latest`, `/api/public-notices?keyword=집배원`을 처리합니다. 사이트의 공개 검색 응답만 제공하며 인증키는 사용하지 않습니다. 검색 출처와 요청량 제한은 `index.js`에 있습니다. 제한은 Worker 인스턴스 단위여서 상용 운영 전 별도 모니터링과 지속적인 요청 제한이 필요합니다.
 
-민간 채용 사이트의 자동 수집은 포함하지 않습니다. 해당 사이트의 이용 조건과 연동 권한을 확인한 뒤 별도로 연결해야 합니다.
+사람인과 고용24 API는 승인된 서버 환경변수를 설정한 경우에만 연결합니다. 신청 절차와 제한은 [API 신청 안내](../API-APPLICATION.md)를 확인하세요.
 
 ## 오피넷 유가 조회
 
