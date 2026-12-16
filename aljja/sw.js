@@ -1,11 +1,11 @@
 "use strict";
 
 const CACHE_PREFIX = "aljja-" + new URL(self.registration.scope).pathname + "-";
-const CACHE_NAME = CACHE_PREFIX + "app-v5";
+const CACHE_NAME = CACHE_PREFIX + "app-v6";
 const FILES = [
-  "./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest",
+  "./?v=6", "./index.html?v=6", "./styles.css?v=6", "./app.js?v=6", "./manifest.webmanifest",
   "./icon.svg", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png",
-  "./runtime-config.js", "./jobs.js", "./work24-source.png"
+  "./runtime-config.js?v=6", "./jobs.js?v=6", "./work24-source.png"
 ];
 
 self.addEventListener("install", (event) => {
@@ -28,7 +28,7 @@ self.addEventListener("fetch", (event) => {
     } catch (error) {
       const cached = await cache.match(request, {ignoreSearch:true});
       if (cached) return cached;
-      if (request.mode === "navigate") return (await cache.match("./index.html")) || Response.error();
+      if (request.mode === "navigate") return (await cache.match("./index.html?v=6")) || Response.error();
       return Response.error();
     }
   })());
