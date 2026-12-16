@@ -1,241 +1,564 @@
+"use strict";
+
 const $ = (selector) => document.querySelector(selector);
-const form = {
-  ad: $("#job-ad"), payType: $("#pay-type"), payAmount: $("#pay-amount"), dailyCount: $("#daily-count"),
-  workDays: $("#work-days"), hoursPerDay: $("#hours-per-day"),
-  fuel: $("#fuel-cost"), vehicle: $("#vehicle-cost"), other: $("#other-cost"),
-  fuelNone: $("#fuel-none"), vehicleNone: $("#vehicle-none"), otherNone: $("#other-none")
-};
-
+const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+const STORAGE_KEY = "aljja.records.v2";
+const fieldIds = ["pay-type", "pay-amount", "daily-count", "work-days", "hours-per-day", "fuel-cost", "vehicle-cost", "other-cost"];
+const costFields = [
+  ["유류·주행비", "fuel-cost", "fuel-none"],
+  ["차량·임대·보험", "vehicle-cost", "vehicle-none"],
+  ["정비·통행료·기타", "other-cost", "other-none"]
+];
 const examples = {
-  incomplete: `[시험용 가상 공고]\n택배 배송 기사 모집\n건당 730원 지급\n근무시간 오전 6시 30분부터 오후 6시까지\n차량과 유류비 본인 부담\n배송 물량과 월 근무일 수는 별도 협의`,
-  complete: `[시험용 가상 계산 예시]\n건당 850원 지급\n하루 260건 기준\n월 25일 근무\n하루 총 투입시간 10시간\n유류·주행비 월 40만원\n차량 임대·보험 월 55만원\n정비·통행료 등 기타비 월 20만원\n※ 실제 채용 조건이 아닌 기능 확인용 가상 수치입니다.`
+  incomplete: "[시험용 가상 공고]\n택배 배송 기사 모집\n건당 730원 지급\n근무시간 오전 6시 30분부터 오후 6시까지\n차량과 유류비 본인 부담\n배송 물량과 월 근무일 수는 별도 협의",
+  complete: "[시험용 가상 계산 예시]\n건당 850원 지급\n하루 260건 기준\n월 25일 근무\n하루 총 투입시간 10시간\n유류·주행비 월 40만원\n차량 임대·보험 월 55만원\n정비·통행료 등 기타비 월 20만원\n※ 실제 채용 조건이 아닌 기능 확인용 가상 수치입니다."
 };
+const state = {
+  view: "home", step: 1, maxStep: 1, analyzed: false, restored: false,
+  lastText: "", evidence: [], recordId: null, dirty: false
+};
+let installPrompt = null;
+let toastTimer;
+let dialogResolve = null;
 
-const won = (value) => Number(value).toLocaleString("ko-KR") + "원";
-const numberValue = (input) => input.value.trim() === "" ? null : Number(input.value);
-const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[char]));
-
-function toWon(rawValue, unitValue) {
-  const raw = String(rawValue).replaceAll(",", "");
-  const unit = String(unitValue).replaceAll(" ", "");
-  const multiplier = unit.startsWith("만") ? 10000 : unit.startsWith("천") ? 1000 : 1;
-  return Math.round(Number(raw) * multiplier);
+function icon(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", "#i-" + name);
+  svg.append(use);
+  return svg;
 }
-function amountFromMatch(match) { return toWon(match[2], match[3]); }
-
-function firstMatch(text, patterns) {
-  for (const [regex, transform] of patterns) {
-    const found = text.match(regex);
-    if (found) return transform ? transform(found) : found;
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function won(value) {
+  return Math.round(value).toLocaleString("ko-KR") + "원";
+}
+function number(id) {
+  const value = $("#" + id).value.trim();
+  if (value === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+function amountInWon(raw, unit) {
+  const value = Number(raw.replaceAll(",", ""));
+  const compact = unit.replaceAll(" ", "");
+  return Math.round(value * (compact.startsWith("만") ? 10000 : compact.startsWith("천") ? 1000 : 1));
+}
+function toast(message) {
+  const node = $("#toast");
+  node.textContent = message;
+  node.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { node.hidden = true; }, 3200);
+}
+function readRecords() {
+  try {
+    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    return Array.isArray(value) ? value.filter((item) => item && typeof item.id === "string" && item.values) : [];
+  } catch (error) {
+    return [];
   }
-  return null;
 }
-
+function writeRecords(records) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    return true;
+  } catch (error) {
+    toast("기기에 기록을 저장할 수 없어요. 브라우저 저장 공간 설정을 확인해 주세요.");
+    return false;
+  }
+}
+function readValues() {
+  const values = {};
+  fieldIds.forEach((id) => { values[id] = $("#" + id).value; });
+  costFields.forEach((entry) => { values[entry[2]] = $("#" + entry[2]).checked; });
+  return values;
+}
+function applyValues(values) {
+  fieldIds.forEach((id) => {
+    const fallback = id === "pay-type" ? "unknown" : "";
+    $("#" + id).value = values && values[id] != null ? String(values[id]) : fallback;
+  });
+  costFields.forEach((entry) => { $("#" + entry[2]).checked = Boolean(values && values[entry[2]]); });
+  syncFields();
+}
+function syncFields() {
+  const type = $("#pay-type").value;
+  $("#count-field").hidden = type !== "per-delivery";
+  $("#daily-count").disabled = type !== "per-delivery";
+  $("#pay-label").textContent = type === "per-delivery" ? "건당 단가" : type === "monthly" ? "월 고정액" : "월 보수 또는 건당 단가";
+  costFields.forEach((entry) => { $("#" + entry[1]).disabled = $("#" + entry[2]).checked; });
+}
+function markDirty() {
+  state.dirty = true;
+  updateSaveButton();
+}
+function updateSaveButton() {
+  const button = $("#save-record");
+  const saved = Boolean(state.recordId && !state.dirty);
+  button.disabled = saved;
+  button.replaceChildren(document.createTextNode(saved ? "저장됨" : state.recordId ? "기록 업데이트" : "기록 저장"), icon("check"));
+}
+function updateCharCount() {
+  $("#char-count").textContent = $("#job-ad").value.length.toLocaleString("ko-KR") + " / 8,000";
+}
+function hasDraft() {
+  return Boolean($("#job-ad").value.trim() || state.analyzed || $("#record-name").value.trim());
+}
+function resetAnalysis() {
+  $("#analysis-form").reset();
+  state.step = 1;
+  state.maxStep = 1;
+  state.analyzed = false;
+  state.restored = false;
+  state.lastText = "";
+  state.evidence = [];
+  state.recordId = null;
+  state.dirty = false;
+  $("#ad-error").hidden = true;
+  $("#job-ad").removeAttribute("aria-invalid");
+  syncFields();
+  updateCharCount();
+  renderEvidence();
+  updateSaveButton();
+}
 function extractConditions(text) {
-  const found = [];
-  const payMatch = text.match(/(건당|개당|박스당|배송\s*1건당|월\s*급여|월급|월\s*보수|월\s*수입|월\s*)?\s*([\d,]+(?:\.\d+)?)\s*(만원|만\s*원|천원|천\s*원|원)/);
-  if (payMatch) {
-    const prefix = payMatch[1] || "";
-    const type = /건당|개당|박스당/.test(prefix) ? "per-delivery" : /월/.test(prefix) ? "monthly" : "unknown";
-    const value = amountFromMatch(payMatch);
-    if (type !== "unknown") {
-      form.payType.value = type;
-      form.payAmount.value = value;
-      const label = type === "per-delivery" ? "건당 지급" : "월 보수 후보";
-      found.push({label, value: type === "per-delivery" ? won(value) + " / 건" : won(value) + " / 월", quote: payMatch[0]});
+  const values = {};
+  const evidence = [];
+  const add = (label, value, quote) => evidence.push({label, value, quote: quote.trim()});
+  const pay = text.match(/(건당|개당|박스당|월\s*(?:급여|급|보수|수입|매출))\s*([\d,]+(?:\.\d+)?)\s*(만원|만\s*원|천\s*원|원)/);
+  if (pay) {
+    const per = /건당|개당|박스당/.test(pay[1]);
+    const amount = amountInWon(pay[2], pay[3]);
+    values["pay-type"] = per ? "per-delivery" : "monthly";
+    values["pay-amount"] = amount;
+    add(per ? "건당 단가" : "월 고정액", won(amount), pay[0]);
+  }
+  const count = text.match(/(?:하루|일일|1일|일\s*평균)\s*([\d,]+)\s*(?:건|개|박스)/)
+    || text.match(/([\d,]+)\s*(?:건|개|박스)\s*(?:\/\s*일|하루)/);
+  if (count) {
+    const value = Number(count[1].replaceAll(",", ""));
+    values["daily-count"] = value;
+    add("하루 배송 건수", value.toLocaleString("ko-KR") + "건", count[0]);
+  }
+  const days = text.match(/월\s*(?:근무일\s*)?(\d{1,2})\s*일/) || text.match(/근무일\s*(\d{1,2})\s*일/);
+  if (days && Number(days[1]) > 0 && Number(days[1]) <= 31) {
+    values["work-days"] = Number(days[1]);
+    add("월 근무일", days[1] + "일", days[0]);
+  }
+  const hours = text.match(/(?:하루|일일|1일|총\s*근무시간|하루\s*총\s*투입시간)[^\d\n]{0,16}(\d+(?:\.\d+)?)\s*시간/)
+    || text.match(/(\d+(?:\.\d+)?)\s*시간\s*(?:근무|\/\s*일|하루)/);
+  if (hours) {
+    values["hours-per-day"] = Number(hours[1]);
+    add("하루 투입시간", hours[1] + "시간", hours[0]);
+  }
+  text.split(/\r?\n/).forEach((line) => {
+    const amount = line.match(/([\d,]+(?:\.\d+)?)\s*(만원|만\s*원|천\s*원|원)/);
+    if (!amount) return;
+    const category = /유류|기름|주행비/.test(line) ? costFields[0]
+      : /차량|임대|보험/.test(line) ? costFields[1]
+      : /정비|통행료|기타비/.test(line) ? costFields[2] : null;
+    if (!category) return;
+    const value = amountInWon(amount[1], amount[2]);
+    if (/월|매월/.test(line)) {
+      values[category[1]] = value;
+      add(category[0], won(value) + " / 월", line);
     } else {
-      found.push({label:"급여 숫자", value:won(value), quote:payMatch[0], warning:true});
+      add(category[0], won(value) + " · 기간 확인", line);
     }
-  }
-
-  const count = firstMatch(text, [
-    [/(?:하루|일일|1일|일\s*평균)\s*([\d,]+)\s*(건|개|박스)/, (m) => ({n:Number(m[1].replaceAll(",","")), quote:m[0]})],
-    [/([\d,]+)\s*(?:건|개|박스)\s*(?:\/\s*일|\/일|하루)/, (m) => ({n:Number(m[1].replaceAll(",","")), quote:m[0]})]
-  ]);
-  if (count) { form.dailyCount.value = count.n; found.push({label:"하루 배송량", value:count.n.toLocaleString("ko-KR")+"건", quote:count.quote}); }
-
-  const days = firstMatch(text, [
-    [/월\s*(?:근무일\s*)?([\d]{1,2})\s*일/, (m) => ({n:Number(m[1]), quote:m[0]})],
-    [/근무일\s*([\d]{1,2})\s*일/, (m) => ({n:Number(m[1]), quote:m[0]})]
-  ]);
-  if (days && days.n > 0 && days.n <= 31) { form.workDays.value = days.n; found.push({label:"월 근무일", value:days.n+"일", quote:days.quote}); }
-
-  const hours = firstMatch(text, [
-    [/(?:하루|일일|1일|총\s*근무시간|하루\s*총\s*투입시간)[^\d]{0,12}([\d]+(?:\.\d+)?)\s*시간/, (m) => ({n:Number(m[1]), quote:m[0]})],
-    [/([\d]+(?:\.\d+)?)\s*시간\s*(?:근무|\/\s*일|하루)/, (m) => ({n:Number(m[1]), quote:m[0]})]
-  ]);
-  if (hours) { form.hoursPerDay.value = hours.n; found.push({label:"하루 투입시간", value:hours.n+"시간", quote:hours.quote}); }
-
-  for (const line of text.split(/\r?\n/)) {
-    const expenseMatch = line.match(/([\d,]+(?:\.\d+)?)\s*(만원|만\s*원|천원|천\s*원|원)/);
-    if (!expenseMatch) continue;
-    const hasMonth = /월|매월/.test(line);
-    const amount = toWon(expenseMatch[1], expenseMatch[2]);
-    const kind = /유류|기름|주행비/.test(line) ? ["유류·주행비",form.fuel]
-      : /차량|임대|보험/.test(line) ? ["차량·임대·보험",form.vehicle]
-      : /정비|통행료|기타비/.test(line) ? ["정비·통행료·기타",form.other]
-      : null;
-    if (!kind) continue;
-    if (hasMonth) kind[1].value = amount;
-    found.push({label:hasMonth ? kind[0] : kind[0]+" 금액", value:hasMonth ? won(amount)+" / 월" : won(amount)+" · 기간 확인", quote:line.trim(), warning:!hasMonth});
-  }
-
+  });
   const interval = text.match(/((?:오전|오후)?\s*\d{1,2}(?:\s*시(?:\s*\d{1,2}\s*분)?|:\d{2}))\s*(?:부터|~|∼|～|-)\s*((?:오전|오후)?\s*\d{1,2}(?:\s*시(?:\s*\d{1,2}\s*분)?|:\d{2}))/);
-  const timeNote = $("#time-note");
-  if (interval && !hours) {
-    const quote = interval[0].trim();
-    timeNote.hidden = false;
-    timeNote.textContent = `시간 범위 ${quote}를 찾았어요. 휴게·상차·대기·이동 시간이 포함되는지 확인해야 총 투입시간을 계산할 수 있습니다.`;
-    found.push({label:"공고상 시간 범위", value:"포함 시간 확인 필요", quote, warning:true});
-  } else {
-    timeNote.hidden = true;
-    timeNote.textContent = "";
-  }
-
+  if (interval && !hours) add("공고상 시간 범위", "총 투입시간 확인 필요", interval[0]);
   const burden = text.match(/(?:차량|유류비|기름값|임대료|보험|정비)[^\n.]{0,18}(?:본인\s*부담|개인\s*부담|별도\s*부담)/);
-  if (burden) found.push({label:"비용 부담 문구", value:"기사 부담 가능성 · 금액 확인", quote:burden[0], warning:true});
-  const vehicleProvided = text.match(/(?:차량|차량비)[^\n.]{0,15}(?:제공|지원|회사\s*부담)/);
-  if (vehicleProvided) found.push({label:"차량 제공 문구", value:"세부 비용 조건 확인", quote:vehicleProvided[0]});
-  return found;
+  if (burden) add("비용 부담 문구", "부담액 확인 필요", burden[0]);
+  const provided = text.match(/(?:차량|차량비)[^\n.]{0,15}(?:제공|지원|회사\s*부담)/);
+  if (provided) add("차량 제공 문구", "세부 조건 확인", provided[0]);
+  return {values, evidence};
 }
-
-function showEvidence(items) {
+function renderEvidence() {
   const list = $("#evidence-list");
-  const count = $("#scan-count");
-  const summary = $("#scan-summary");
-  list.innerHTML = "";
-  if (!items.length) {
-    count.textContent = "후보 없음";
-    summary.innerHTML = `<span class="scan-icon" aria-hidden="true">!</span><p>숫자나 조건을 찾지 못했어요. 아래 입력 칸에 공고 내용을 직접 옮겨 적어 주세요.</p>`;
+  list.replaceChildren();
+  $("#evidence-count").textContent = state.evidence.length + "개";
+  if (state.restored && !state.evidence.length) {
+    $("#evidence-summary").textContent = "저장한 조건을 불러왔어요. 공고 원문은 저장하지 않아요.";
+  } else if (!state.evidence.length) {
+    $("#evidence-summary").textContent = "자동으로 찾은 후보가 없어요. 왼쪽에서 조건을 직접 입력해 주세요.";
+  } else {
+    $("#evidence-summary").textContent = "공고에서 찾은 " + state.evidence.length + "개 후보예요. 원문과 비교해 주세요.";
+  }
+  state.evidence.forEach((item) => {
+    const row = element("li");
+    row.append(element("strong", "", item.label + " · " + item.value), element("small", "", "“" + item.quote + "”"));
+    list.append(row);
+  });
+}
+function analyze() {
+  const text = $("#job-ad").value.trim();
+  if (!text && state.restored && state.analyzed) {
+    go("analysis", 2);
     return;
   }
-  count.textContent = `${items.length}개 후보`;
-  summary.innerHTML = `<span class="scan-icon" aria-hidden="true">↳</span><p>아래는 공고 문구에서 찾은 후보예요. 금액과 단위를 확인하고, 잘못 찾은 값은 직접 고쳐 주세요.</p>`;
-  list.innerHTML = items.map(item => `<li class="evidence-item"><div class="evidence-title"><span>${escapeHtml(item.label)}</span><span class="evidence-state">${item.warning ? "확인 필요" : "원문 후보"}</span></div><span class="evidence-quote">${escapeHtml(item.value)} · “${escapeHtml(item.quote)}”</span></li>`).join("");
-}
-
-function costValue(input, noneCheckbox) {
-  if (noneCheckbox.checked) return 0;
-  return numberValue(input);
-}
-
-function missingFields() {
-  const missing = [];
-  const type = form.payType.value;
-  const amount = numberValue(form.payAmount);
-  if (type === "unknown") missing.push("보수 지급 방식 확인");
-  if (amount === null || amount <= 0) missing.push(type === "per-delivery" ? "건당 단가" : "월 보수");
-  if (type === "per-delivery") {
-    if (numberValue(form.dailyCount) === null) missing.push("하루 배송 건수");
-    if (numberValue(form.workDays) === null) missing.push("월 근무일");
+  if (!text) {
+    $("#ad-error").textContent = "공고 문구를 입력하거나 예시를 선택해 주세요.";
+    $("#ad-error").hidden = false;
+    $("#job-ad").setAttribute("aria-invalid", "true");
+    $("#job-ad").focus();
+    return;
   }
-  const missingCosts = [];
-  [["유류·주행비",form.fuel,form.fuelNone],["차량·임대·보험",form.vehicle,form.vehicleNone],["정비·통행료·기타",form.other,form.otherNone]].forEach(([label,input,none]) => {
-    if (costValue(input,none) === null) missingCosts.push(label);
-  });
-  if (missingCosts.length) missing.push("내 부담 비용 확인 ("+missingCosts.join(", ")+")");
-  return missing;
+  $("#ad-error").hidden = true;
+  $("#job-ad").removeAttribute("aria-invalid");
+  if (!state.analyzed || text !== state.lastText) {
+    const parsed = extractConditions(text);
+    applyValues(parsed.values);
+    state.evidence = parsed.evidence;
+    state.lastText = text;
+    state.restored = false;
+    state.analyzed = true;
+    state.maxStep = 2;
+    markDirty();
+  }
+  renderEvidence();
+  $("#evidence-box").open = !window.matchMedia("(max-width: 600px)").matches;
+  go("analysis", 2);
 }
-
-function calculate() {
-  const type = form.payType.value;
-  const amount = numberValue(form.payAmount);
+function calculateValues(values) {
+  const numeric = (id) => {
+    const raw = values[id];
+    if (raw == null || String(raw).trim() === "") return null;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) ? parsed : null;
+  };
+  const type = values["pay-type"];
+  const amount = numeric("pay-amount");
+  const count = numeric("daily-count");
+  const days = numeric("work-days");
+  const hours = numeric("hours-per-day");
   let gross = null;
   if (type === "monthly" && amount !== null && amount > 0) gross = amount;
-  if (type === "per-delivery" && amount !== null && amount > 0 && numberValue(form.dailyCount) !== null && numberValue(form.workDays) !== null) {
-    gross = amount * numberValue(form.dailyCount) * numberValue(form.workDays);
+  if (type === "per-delivery" && amount !== null && amount > 0 && count !== null && count > 0 && days !== null && days > 0) {
+    gross = amount * count * days;
   }
-  const costs = [costValue(form.fuel,form.fuelNone),costValue(form.vehicle,form.vehicleNone),costValue(form.other,form.otherNone)];
-  const knownCosts = costs.every(value => value !== null);
-  const totalCosts = knownCosts ? costs.reduce((sum,value)=>sum+value,0) : null;
-  const missing = missingFields();
-
-  $("#gross-output").textContent = gross === null ? "—" : won(gross);
-  $("#cost-output").textContent = totalCosts === null ? "미확인" : won(totalCosts);
-  const result = $("#result-number");
-  const explainer = $("#result-explainer");
-  if (gross !== null && totalCosts !== null && missing.length === 0) {
-    const balance = gross - totalCosts;
-    result.textContent = won(balance);
-    explainer.textContent = "확인한 월 보수에서 직접 부담한다고 입력한 비용을 뺀 세금 전 추정치입니다.";
-    const days = numberValue(form.workDays);
-    const hours = numberValue(form.hoursPerDay);
-    $("#hourly-output").textContent = days && hours ? won(Math.round(balance/(days*hours)))+" / 시간" : "근무일·시간 입력 필요";
-  } else {
-    result.textContent = "계산 보류";
-    explainer.textContent = missing.length ? "계산에 필요한 조건이 남아 있어요. 아래 목록에서 확인해 주세요." : "보수 방식과 금액을 먼저 확인해 주세요.";
-    $("#hourly-output").textContent = "—";
-  }
-  renderQuestions(missing);
+  const costs = costFields.map((entry) => values[entry[2]] ? 0 : numeric(entry[1]));
+  const total = costs.every((value) => value !== null && value >= 0) ? costs.reduce((sum, value) => sum + value, 0) : null;
+  const balance = gross !== null && total !== null ? gross - total : null;
+  const hourly = balance !== null && days > 0 && hours > 0 ? Math.round(balance / (days * hours)) : null;
+  return {gross, total, balance, hourly, type, amount, count, days, hours, costs};
 }
-
-function renderQuestions(missing) {
+function questionsFor(result) {
   const questions = [];
-  const type = form.payType.value;
-  if (type === "unknown") questions.push("공고의 월 수입은 고정 급여인가요, 배송 건수에 따른 매출인가요?");
-  if (type === "per-delivery" && numberValue(form.dailyCount) === null) questions.push("하루 평균 배송 건수와 최소 보장 물량은 얼마인가요?");
-  if (type === "per-delivery" && numberValue(form.workDays) === null) questions.push("월 근무일과 휴무일은 어떻게 정해지나요?");
-  if (type !== "unknown" && numberValue(form.payAmount) !== null) questions.push("표시된 금액은 세전 급여인가요, 수수료·공제 전 매출인가요?");
-  if (numberValue(form.hoursPerDay) === null) questions.push("근무시간에 상차·분류·대기·출퇴근 시간이 포함되나요?");
-  if (!form.fuelNone.checked && numberValue(form.fuel) === null) questions.push("유류비나 주행비는 누가 부담하며 월 평균 얼마인가요?");
-  if (!form.vehicleNone.checked && numberValue(form.vehicle) === null) questions.push("차량 임대료·보험·정비 비용은 별도 공제되나요?");
-  if (!questions.length) questions.push("계약서에 공고의 보수·물량·비용 조건이 같은 내용으로 적혀 있는지 확인하세요.");
-  const limited = questions.slice(0,5);
-  $("#question-count").textContent = `${limited.length}개 질문`;
-  $("#question-list").innerHTML = limited.map(question=>`<li>${escapeHtml(question)}</li>`).join("");
+  if (result.type === "unknown") questions.push("보수는 월 고정액인가요, 배송 건수에 따른 매출인가요?");
+  if (result.amount === null) questions.push("지급 단가나 월 보수는 얼마인가요?");
+  if (result.type === "per-delivery" && result.count === null) questions.push("하루 평균 배송 건수와 최소 보장 물량은 얼마인가요?");
+  if (result.days === null) questions.push("월 근무일과 휴무일은 어떻게 정해지나요?");
+  if (result.hours === null) questions.push("상차와 대기를 포함한 하루 총 투입시간은 얼마인가요?");
+  result.costs.forEach((value, index) => {
+    if (value === null) questions.push(costFields[index][0] + "은 누가 부담하며 월 예상액은 얼마인가요?");
+  });
+  if (result.type !== "unknown" && result.amount !== null) questions.push("표시된 금액은 세전 급여인가요, 수수료와 공제 전 매출인가요?");
+  if (!questions.length) questions.push("계약서의 보수, 물량, 비용 조건이 공고와 같은지 확인하세요.");
+  return questions.slice(0, 5);
 }
-
-function syncNoneToggle(checkbox, input) {
-  input.disabled = checkbox.checked;
-  if (checkbox.checked) input.value = "";
+function renderResult() {
+  const result = calculateValues(readValues());
+  $("#result-number").textContent = result.balance === null ? "계산 보류" : won(result.balance);
+  $("#result-explainer").textContent = result.balance === null
+    ? "보수나 비용에 필요한 값이 남아 있어요. 아래 질문을 확인해 주세요."
+    : "확인한 월 보수에서 직접 부담하는 비용을 뺀 세금 전 추정치예요.";
+  $("#gross-output").textContent = result.gross === null ? "미확인" : won(result.gross);
+  $("#cost-output").textContent = result.total === null ? "미확인" : won(result.total);
+  $("#hourly-output").textContent = result.hourly === null ? "근무일과 시간 필요" : won(result.hourly) + " / 시간";
+  const list = $("#question-list");
+  list.replaceChildren(...questionsFor(result).map((question) => element("li", "", question)));
+  updateSaveButton();
 }
-
-function loadExample(type) {
-  form.ad.value = examples[type];
-  if (type === "incomplete") {
-    form.payType.value = "unknown";
-    form.payAmount.value = "";
-    form.dailyCount.value = "";
-    form.workDays.value = "";
-    form.hoursPerDay.value = "";
-    [form.fuelNone,form.vehicleNone,form.otherNone].forEach(box=>box.checked=false);
-    [form.fuel,form.vehicle,form.other].forEach(input=>{input.value="";input.disabled=false;});
-  } else {
-    form.payType.value = "per-delivery";
-    form.payAmount.value = "850";
-    form.dailyCount.value = "260";
-    form.workDays.value = "25";
-    form.hoursPerDay.value = "10";
-    form.fuel.value = "400000";
-    form.vehicle.value = "550000";
-    form.other.value = "200000";
-    [form.fuelNone,form.vehicleNone,form.otherNone].forEach(box=>box.checked=false);
-    [form.fuel,form.vehicle,form.other].forEach(input=>input.disabled=false);
+function validateStep(step) {
+  const panel = $('[data-panel="' + step + '"]');
+  return Array.from(panel.querySelectorAll("input, select, textarea")).find((input) => !input.disabled && !input.checkValidity());
+}
+function validateBeforeStep(step) {
+  for (let previous = 2; previous < step; previous += 1) {
+    const invalid = validateStep(previous);
+    if (invalid) {
+      go("analysis", previous);
+      setTimeout(() => invalid.reportValidity(), 0);
+      return false;
+    }
   }
-  $("#time-note").hidden = true;
-  showEvidence([]);
-  form.ad.focus();
-  window.scrollTo({top:$("#job-ad").getBoundingClientRect().top+window.scrollY-100,behavior:"smooth"});
+  return true;
+}
+function go(view, step) {
+  const hash = view === "analysis" ? "#/analysis/" + (step || 1) : "#/" + view;
+  if (location.hash === hash) renderRoute();
+  else location.hash = hash;
+}
+function renderRoute() {
+  const match = location.hash.match(/^#\/(home|analysis|history|guide)(?:\/([1-4]))?$/);
+  const view = match ? match[1] : "home";
+  let step = match && match[2] ? Number(match[2]) : 1;
+  if (!match) history.replaceState(null, "", "#/home");
+  if (view === "analysis" && step > state.maxStep) {
+    step = state.maxStep;
+    history.replaceState(null, "", "#/analysis/" + step);
+  }
+  if (view === "analysis" && step > 2) {
+    for (let previous = 2; previous < step; previous += 1) {
+      const invalid = validateStep(previous);
+      if (invalid) {
+        step = previous;
+        history.replaceState(null, "", "#/analysis/" + step);
+        setTimeout(() => invalid.reportValidity(), 0);
+        break;
+      }
+    }
+  }
+  state.view = view;
+  if (view === "analysis") state.step = step;
+  $$(".view").forEach((section) => { section.hidden = section.id !== "view-" + view; });
+  const names = {home:"홈", analysis:"공고 분석", history:"저장한 기록", guide:"사용 안내"};
+  $("#breadcrumb-current").textContent = names[view];
+  $$("[data-nav]").forEach((link) => {
+    if (link.dataset.nav === view) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+  if (view === "analysis") {
+    $$("[data-panel]").forEach((panel) => { panel.hidden = Number(panel.dataset.panel) !== step; });
+    $$("[data-step]").forEach((button) => {
+      const n = Number(button.dataset.step);
+      button.disabled = n > state.maxStep;
+      button.classList.toggle("completed", n < step);
+      if (n === step) button.setAttribute("aria-current", "step");
+      else button.removeAttribute("aria-current");
+    });
+    if (step === 4) renderResult();
+  }
+  if (view === "home" || view === "history") renderRecords();
+  window.scrollTo({top:0, behavior:"auto"});
+}
+function emptyState() {
+  const empty = element("div", "empty-state");
+  const badge = element("span", "empty-icon");
+  badge.append(icon("history"));
+  const button = element("button", "text-action", "분석 시작하기");
+  button.type = "button";
+  button.dataset.start = "true";
+  empty.append(badge, element("strong", "", "저장된 분석이 없어요"), element("p", "", "공고를 분석하고 결과를 저장해 보세요."), button);
+  return empty;
+}
+function dateText(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "날짜 확인 필요" : new Intl.DateTimeFormat("ko-KR", {year:"numeric", month:"short", day:"numeric"}).format(date);
+}
+function recordRow(record, compact) {
+  const row = element("div", "record-row");
+  const open = element("button", "record-open");
+  open.type = "button";
+  open.dataset.open = record.id;
+  const badge = element("span", "record-icon");
+  badge.append(icon("analysis"));
+  const text = element("span", "record-text");
+  text.append(element("strong", "", record.name || "배송 일자리 분석"), element("small", "", dateText(record.updatedAt)));
+  open.append(badge, text);
+  const result = calculateValues(record.values);
+  row.append(open, element("span", "record-value", result.balance === null ? "계산 보류" : won(result.balance)));
+  if (!compact) {
+    const remove = element("button", "icon-button delete-record");
+    remove.type = "button";
+    remove.dataset.delete = record.id;
+    remove.setAttribute("aria-label", (record.name || "배송 일자리 분석") + " 기록 삭제");
+    remove.append(icon("trash"));
+    row.append(remove);
+  }
+  return row;
+}
+function renderRecords() {
+  const records = readRecords().sort((a,b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  [["#recent-list", records.slice(0,3), true], ["#history-list", records, false]].forEach(([selector, items, compact]) => {
+    const list = $(selector);
+    list.replaceChildren(...(items.length ? items.map((record) => recordRow(record, compact)) : [emptyState()]));
+  });
+  $("#record-count").textContent = records.length + "개 기록";
+  $("#resume-draft").hidden = !(hasDraft() && state.dirty);
+}
+function confirmAction(title, message, label) {
+  const dialog = $("#confirm-dialog");
+  if (typeof dialog.showModal !== "function") return Promise.resolve(window.confirm(message));
+  $("#dialog-title").textContent = title;
+  $("#dialog-message").textContent = message;
+  $("#dialog-confirm").textContent = label || "확인";
+  return new Promise((resolve) => {
+    dialogResolve = resolve;
+    dialog.showModal();
+  });
+}
+function closeDialog(answer) {
+  const resolve = dialogResolve;
+  dialogResolve = null;
+  $("#confirm-dialog").close();
+  if (resolve) resolve(answer);
+}
+async function startNew() {
+  if (hasDraft() && state.dirty) {
+    const accepted = await confirmAction("새 분석을 시작할까요?", "현재 저장하지 않은 입력 내용이 지워져요.", "새로 시작");
+    if (!accepted) return;
+  }
+  resetAnalysis();
+  go("analysis", 1);
+}
+async function loadExample(type) {
+  if (hasDraft() && state.dirty) {
+    const accepted = await confirmAction("예시를 불러올까요?", "현재 입력한 공고 문구와 조건이 바뀌어요.", "예시 불러오기");
+    if (!accepted) return;
+  }
+  resetAnalysis();
+  $("#job-ad").value = examples[type];
+  markDirty();
+  updateCharCount();
+  $("#job-ad").focus();
+}
+function saveRecord() {
+  const records = readRecords();
+  const now = new Date().toISOString();
+  const id = state.recordId || (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2));
+  const existing = records.find((record) => record.id === id);
+  const record = {
+    id, name:$("#record-name").value.trim() || "배송 일자리 분석",
+    createdAt:existing ? existing.createdAt : now, updatedAt:now, values:readValues()
+  };
+  const next = records.filter((item) => item.id !== id);
+  next.unshift(record);
+  if (!writeRecords(next)) return;
+  state.recordId = id;
+  state.dirty = false;
+  $("#record-name").value = record.name;
+  updateSaveButton();
+  renderRecords();
+  toast("분석 기록을 이 기기에 저장했어요.");
+}
+async function openRecord(id) {
+  const record = readRecords().find((item) => item.id === id);
+  if (!record) { renderRecords(); toast("기록을 찾을 수 없어요."); return; }
+  if (hasDraft() && state.dirty) {
+    const accepted = await confirmAction("저장한 기록을 열까요?", "현재 저장하지 않은 입력 내용이 바뀌어요.", "기록 열기");
+    if (!accepted) return;
+  }
+  resetAnalysis();
+  applyValues(record.values);
+  $("#record-name").value = record.name || "";
+  state.analyzed = true;
+  state.restored = true;
+  state.maxStep = 4;
+  state.recordId = id;
+  state.dirty = false;
+  renderEvidence();
+  go("analysis", 4);
+}
+async function deleteRecord(id) {
+  const record = readRecords().find((item) => item.id === id);
+  if (!record) return;
+  const accepted = await confirmAction("기록을 삭제할까요?", "이 기기에 저장된 기록을 삭제해요.", "삭제");
+  if (!accepted) return;
+  if (!writeRecords(readRecords().filter((item) => item.id !== id))) return;
+  if (state.recordId === id) { state.recordId = null; state.dirty = true; updateSaveButton(); }
+  renderRecords();
+  toast("기록을 삭제했어요.");
 }
 
-$("#analyze-button").addEventListener("click", () => {
-  const text = form.ad.value.trim();
-  if (!text) {
-    form.ad.focus();
-    $("#scan-count").textContent = "공고 입력 필요";
-    $("#scan-summary").innerHTML = `<span class="scan-icon" aria-hidden="true">!</span><p>공고 문구를 붙여 넣거나 예시를 불러와 주세요.</p>`;
+$("#analysis-form").addEventListener("submit", (event) => event.preventDefault());
+$("#job-ad").addEventListener("input", () => {
+  if ($("#job-ad").value.trim() !== state.lastText) {
+    state.analyzed = false;
+    state.restored = false;
+    state.maxStep = 1;
+  }
+  $("#ad-error").hidden = true;
+  $("#job-ad").removeAttribute("aria-invalid");
+  updateCharCount();
+  markDirty();
+});
+fieldIds.forEach((id) => {
+  $("#" + id).addEventListener("input", () => { syncFields(); markDirty(); });
+});
+costFields.forEach((entry) => {
+  $("#" + entry[2]).addEventListener("change", () => { syncFields(); markDirty(); });
+});
+$("#record-name").addEventListener("input", markDirty);
+$("#analyze-button").addEventListener("click", analyze);
+$("#calculate-button").addEventListener("click", () => {
+  if (!validateBeforeStep(4)) return;
+  state.maxStep = 4;
+  go("analysis", 4);
+});
+$("#save-record").addEventListener("click", saveRecord);
+$("#start-new").addEventListener("click", startNew);
+$("#resume-draft").addEventListener("click", (event) => {
+  event.preventDefault();
+  go("analysis", Math.min(state.step, state.maxStep));
+});
+$("#dialog-confirm").addEventListener("click", () => closeDialog(true));
+$("#dialog-cancel").addEventListener("click", () => closeDialog(false));
+$("#dialog-close").addEventListener("click", () => closeDialog(false));
+$("#confirm-dialog").addEventListener("cancel", (event) => { event.preventDefault(); closeDialog(false); });
+
+document.addEventListener("click", (event) => {
+  const target = event.target.closest("button, a");
+  if (!target) return;
+  if (target.dataset.nav === "analysis") {
+    event.preventDefault();
+    go("analysis", Math.min(state.step, state.maxStep));
+  } else if (target.dataset.example) {
+    loadExample(target.dataset.example);
+  } else if (target.dataset.start) {
+    startNew();
+  } else if (target.dataset.open) {
+    openRecord(target.dataset.open);
+  } else if (target.dataset.delete) {
+    deleteRecord(target.dataset.delete);
+  } else if (target.dataset.back) {
+    go("analysis", Number(target.dataset.back));
+  } else if (target.dataset.next) {
+    const next = Number(target.dataset.next);
+    if (validateBeforeStep(next)) {
+      state.maxStep = Math.max(state.maxStep, next);
+      go("analysis", next);
+    }
+  } else if (target.dataset.step) {
+    const step = Number(target.dataset.step);
+    if (step <= state.maxStep && validateBeforeStep(step)) go("analysis", step);
+  }
+});
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  installPrompt = event;
+});
+window.addEventListener("appinstalled", () => {
+  installPrompt = null;
+  toast("알짜 앱을 설치했어요.");
+});
+$("#install-button").addEventListener("click", async () => {
+  if (installPrompt) {
+    const prompt = installPrompt;
+    installPrompt = null;
+    await prompt.prompt();
     return;
   }
-  showEvidence(extractConditions(text));
-  calculate();
+  go("guide");
+  toast("앱처럼 사용하기에서 설치 방법을 확인하세요.");
 });
-
-$("#load-incomplete").addEventListener("click",()=>loadExample("incomplete"));
-$("#load-complete").addEventListener("click",()=>loadExample("complete"));
-$("#calculate-button").addEventListener("click",calculate);
-[[form.fuelNone,form.fuel],[form.vehicleNone,form.vehicle],[form.otherNone,form.other]].forEach(([checkbox,input])=>checkbox.addEventListener("change",()=>{syncNoneToggle(checkbox,input);calculate();}));
-document.querySelectorAll("input,select").forEach(input=>input.addEventListener("input",calculate));
-form.payType.addEventListener("change",calculate);
-
-// 첫 화면은 질문 목록 대신 입력 시작점을 보여 준다. 분석 또는 값 변경 후 결과를 갱신한다.
+window.addEventListener("hashchange", () => {
+  renderRoute();
+  $("#main").focus({preventScroll:true});
+});
+window.addEventListener("storage", (event) => { if (event.key === STORAGE_KEY) renderRecords(); });
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(() => {}); });
+}
+if (window.matchMedia("(display-mode: standalone)").matches || navigator.standalone) $("#install-button").hidden = true;
+resetAnalysis();
+renderRoute();
 
