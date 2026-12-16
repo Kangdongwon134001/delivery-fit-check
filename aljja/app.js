@@ -3,6 +3,7 @@
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
 const STORAGE_KEY = "aljja.records.v2";
+const DRAFT_KEY = "aljja.draft.v2";
 const fieldIds = ["pay-type", "pay-amount", "daily-count", "work-days", "hours-per-day", "fuel-cost", "vehicle-cost", "other-cost"];
 const costFields = [
   ["유류·주행비", "fuel-cost", "fuel-none"],
@@ -98,6 +99,35 @@ function syncFields() {
 function markDirty() {
   state.dirty = true;
   updateSaveButton();
+  saveDraft();
+}
+function clearDraft() {
+  try { sessionStorage.removeItem(DRAFT_KEY); } catch (error) {}
+}
+function saveDraft() {
+  if (!state.dirty || !state.analyzed) { clearDraft(); return; }
+  try {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify({
+      values:readValues(), name:$("#record-name").value, step:state.step,
+      maxStep:state.maxStep, recordId:state.recordId
+    }));
+  } catch (error) {}
+}
+function restoreDraft() {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null");
+    if (!draft || !draft.values || typeof draft.values !== "object") return;
+    applyValues(draft.values);
+    $("#record-name").value = typeof draft.name === "string" ? draft.name : "";
+    state.analyzed = true;
+    state.restored = true;
+    state.dirty = true;
+    state.maxStep = Math.max(2, Math.min(4, Number(draft.maxStep) || 2));
+    state.step = Math.max(1, Math.min(state.maxStep, Number(draft.step) || 1));
+    state.recordId = typeof draft.recordId === "string" ? draft.recordId : null;
+    renderEvidence();
+    updateSaveButton();
+  } catch (error) { clearDraft(); }
 }
 function updateSaveButton() {
   const button = $("#save-record");
@@ -111,7 +141,8 @@ function updateCharCount() {
 function hasDraft() {
   return Boolean($("#job-ad").value.trim() || state.analyzed || $("#record-name").value.trim());
 }
-function resetAnalysis() {
+function resetAnalysis(removeDraft = true) {
+  if (removeDraft) clearDraft();
   $("#analysis-form").reset();
   state.step = 1;
   state.maxStep = 1;
@@ -186,7 +217,7 @@ function renderEvidence() {
   list.replaceChildren();
   $("#evidence-count").textContent = state.evidence.length + "개";
   if (state.restored && !state.evidence.length) {
-    $("#evidence-summary").textContent = "저장한 조건을 불러왔어요. 공고 원문은 저장하지 않아요.";
+    $("#evidence-summary").textContent = "이전에 입력한 조건을 불러왔어요. 공고 원문은 저장하지 않아요.";
   } else if (!state.evidence.length) {
     $("#evidence-summary").textContent = "자동으로 찾은 후보가 없어요. 왼쪽에서 조건을 직접 입력해 주세요.";
   } else {
@@ -337,7 +368,9 @@ function renderRoute() {
     });
     if (step === 4) renderResult();
   }
+  $("#restored-note").hidden = !state.restored;
   if (view === "home" || view === "history") renderRecords();
+  saveDraft();
   window.scrollTo({top:0, behavior:"auto"});
 }
 function emptyState() {
@@ -435,6 +468,7 @@ function saveRecord() {
   if (!writeRecords(next)) return;
   state.recordId = id;
   state.dirty = false;
+  clearDraft();
   $("#record-name").value = record.name;
   updateSaveButton();
   renderRecords();
@@ -504,6 +538,10 @@ $("#dialog-confirm").addEventListener("click", () => closeDialog(true));
 $("#dialog-cancel").addEventListener("click", () => closeDialog(false));
 $("#dialog-close").addEventListener("click", () => closeDialog(false));
 $("#confirm-dialog").addEventListener("cancel", (event) => { event.preventDefault(); closeDialog(false); });
+$(".skip-link").addEventListener("click", (event) => {
+  event.preventDefault();
+  $("#main").focus();
+});
 
 document.addEventListener("click", (event) => {
   const target = event.target.closest("button, a");
@@ -555,10 +593,17 @@ window.addEventListener("hashchange", () => {
   $("#main").focus({preventScroll:true});
 });
 window.addEventListener("storage", (event) => { if (event.key === STORAGE_KEY) renderRecords(); });
+window.addEventListener("beforeunload", (event) => {
+  if (state.dirty && !state.analyzed && $("#job-ad").value.trim()) {
+    event.preventDefault();
+    event.returnValue = "";
+  }
+});
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(() => {}); });
 }
 if (window.matchMedia("(display-mode: standalone)").matches || navigator.standalone) $("#install-button").hidden = true;
-resetAnalysis();
+resetAnalysis(false);
+restoreDraft();
 renderRoute();
 
