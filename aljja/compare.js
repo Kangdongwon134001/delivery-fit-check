@@ -9,7 +9,7 @@ const compareLabels = {
   "fuel-cost":"월 유류·주행비", "vehicle-cost":"월 차량·보험비", "other-cost":"월 정비·기타비"
 };
 function emptyCompareCard() {
-  return {name:"", source:"", values:Object.fromEntries(compareFields.map((id) => [id, id === "pay-type" ? "unknown" : ""])), assumed:{}, example:false, fuel:{product:"B027", km:"", efficiency:"", price:"", date:""}};
+  return {name:"", source:"", values:Object.fromEntries(compareFields.map((id) => [id, id === "pay-type" ? "unknown" : ""])), assumed:{}, example:false, fuel:{product:"B027", km:"", efficiency:"", price:"", date:"", source:""}};
 }
 function cleanCompareCard(raw) {
   const card = emptyCompareCard();
@@ -31,6 +31,7 @@ function cleanCompareCard(raw) {
       if (/^\d{1,8}(?:\.\d{1,2})?$/.test(value)) card.fuel[key] = value;
     });
     if (/^\d{8}$/.test(raw.fuel.date || "")) card.fuel.date = raw.fuel.date;
+    if (["live", "snapshot"].includes(raw.fuel.source)) card.fuel.source = raw.fuel.source;
   }
   return card;
 }
@@ -375,6 +376,7 @@ function compareFuelView(index) {
       fuel[key] = input.value;
       if (key === "product" || key === "price") {
         fuel.date = "";
+        fuel.source = "";
         if (key === "product") { fuel.price = ""; fields.price.value = ""; }
       }
       persistComparison(); update();
@@ -397,29 +399,29 @@ function compareFuelView(index) {
   function update() {
     const value = estimate();
     result.textContent = value === null ? "입력 후 예상 유류비가 표시돼요." : "월 예상 유류비 " + won(value);
-    priceNote.textContent = fuel.date ? "오피넷 전국 평균 · " + fuel.date.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1.$2.$3") + " 기준" : "단가는 직접 입력할 수 있어요.";
+    priceNote.textContent = fuel.date ? "한국석유공사 오피넷 전국 평균 · " + fuel.date.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1.$2.$3") + " 기준" + (fuel.source === "snapshot" ? " · 게시 자료" : "") : "단가는 직접 입력할 수 있어요.";
     apply.disabled = value === null;
   }
   box.append(grid);
-  if (window.ALJJA_OPINET_ENABLED === true) {
-    const fetchPrice = element("button", "outline-button", "오피넷 평균가 조회"); fetchPrice.type = "button";
+  {
+    const live = window.ALJJA_OPINET_ENABLED === true;
+    const fetchPrice = element("button", "outline-button", live ? "오피넷 평균가 조회" : "게시된 평균가 불러오기"); fetchPrice.type = "button";
     fetchPrice.addEventListener("click", async () => {
       fetchPrice.disabled = true;
       const product = fuel.product;
       try {
-        const data = await fetchJson(aljjaApi("opinet/prices"));
+        const data = await fetchJson(live ? aljjaApi("opinet/prices") : "./fuel-prices.json");
         const item = data.prices && data.prices[product];
         if (!item || !Number.isFinite(item.price) || !/^\d{8}$/.test(item.date)) throw new Error("가격 형식 오류");
         if (fuel.product !== product) { toast("유종이 바뀌었어요. 다시 조회해 주세요."); return; }
         if (fields.price.value && !await confirmAction("단가를 바꿀까요?", "입력한 단가가 오피넷 전국 평균가로 바뀌어요.", "평균가 적용")) return;
-        fuel.price = String(item.price); fuel.date = item.date; fields.price.value = fuel.price;
+        fuel.price = String(item.price); fuel.date = item.date; fuel.source = live ? "live" : "snapshot"; fields.price.value = fuel.price;
         persistComparison(); update();
-      } catch (error) { toast("오피넷 조회에 실패했어요. 단가를 직접 입력할 수 있어요."); }
+      } catch (error) { toast("평균가를 불러오지 못했어요. 단가를 직접 입력할 수 있어요."); }
       finally { fetchPrice.disabled = false; }
     });
     box.append(fetchPrice);
-  } else {
-    box.append(element("p", "research-note", "평균가 자동 조회는 오피넷 키가 설정된 로컬 서버에서 지원해요."));
+    if (!live) box.append(element("p", "research-note", "게시 시점의 공시 자료예요. 실시간 조회는 인증 서버에서 지원해요."));
   }
   const source = element("a", "inline-link", "오피넷 전국 평균가 ↗");
   source.href = "https://www.opinet.co.kr/user/custapi/openApiInfoDtl.do?apiId=4";

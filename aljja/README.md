@@ -12,6 +12,8 @@ GitHub Pages에 공개된 [알짜](https://kangdongwon134001.github.io/delivery-
 
 실제 공고 목록에서는 **A에 담기** 또는 **B에 담기**로 조건을 가져올 수 있습니다. 비교 화면의 **월 유류비 계산기**에서 주행거리, 연비, 단가를 입력하고 계산값을 월 유류비에 반영하세요. 오피넷 조회를 설정한 서버에서는 전국 평균 단가를 선택할 수 있습니다.
 
+GitHub Pages의 **게시된 평균가 불러오기**는 한국석유공사 오피넷에서 조회한 공시일 기준 자료를 사용합니다. 게시 자료는 자동 갱신되지 않으며 날짜를 확인해야 합니다. 실시간 조회는 인증키가 설정된 서버에서 사용할 수 있습니다.
+
 **가상 예시 보기**로 기능을 시험할 수 있습니다. 조사값이 적용된 기록에는 가정 표시를 유지합니다.
 
 ## 한 공고 분석
@@ -40,6 +42,8 @@ python work24-server.py
 ```
 
 3. 표시된 `http://127.0.0.1:8765/`에서 **실제 공고 → 고용24** 또는 **공고 비교 → 월 유류비 계산기**를 이용합니다. 종료 후 `Remove-Item Env:WORK24_AUTH_KEY, Env:OPINET_API_KEY`로 환경변수를 지웁니다.
+
+Windows에서 해당 사용자 계정의 `%LOCALAPPDATA%\Aljja\opinet-key.dpapi`에 오피넷 키를 보관했다면 이 폴더에서 `./start-aljja.ps1`로 실행할 수 있습니다. Windows DPAPI로 보호된 키를 실행 중에만 읽습니다. `./start-aljja.ps1 -RefreshFuelSnapshot`은 키 없이 공개할 수 있는 가격과 공시일만 `fuel-prices.json`에 갱신합니다. 갱신 파일을 Pages에 다시 배포해야 공개 자료가 바뀝니다.
 
 서버는 키를 요청에만 사용하고 브라우저에는 전달하지 않습니다. 공고는 60초, 유가는 30분 동안 서버 메모리에 캐시합니다. 공식 [채용정보 API 명세](https://www.work24.go.kr/cm/e/a/0110/selectOpenApiSvcInfo.do?fullApiSvcId=000000000000000000000000000000), [공공데이터 이용허락범위](https://www.data.go.kr/data/3038225/openapi.do), [오피넷 평균가 명세](https://www.opinet.co.kr/user/custapi/openApiInfoDtl.do?apiId=4)를 확인하세요. 고용24 공공데이터는 비영리·변경금지 조건이 안내되어 있어 상업화 전 별도 이용 권한을 확인해야 합니다.
 

@@ -34,6 +34,7 @@ STATIC = {
     "jobs.js": "text/javascript; charset=utf-8",
     "research.js": "text/javascript; charset=utf-8",
     "compare.js": "text/javascript; charset=utf-8",
+    "fuel-prices.json": "application/json; charset=utf-8",
     "sw.js": "text/javascript; charset=utf-8",
     "manifest.webmanifest": "application/manifest+json",
     "icon.svg": "image/svg+xml",
