@@ -168,11 +168,16 @@ function extractConditions(text) {
   const add = (label, value, quote) => evidence.push({label, value, quote: quote.trim()});
   const pay = text.match(/(건당|개당|박스당|월\s*(?:급여|급|보수|수입|매출))\s*([\d,]+(?:\.\d+)?)\s*(만원|만\s*원|천\s*원|원)/);
   if (pay) {
-    const per = /건당|개당|박스당/.test(pay[1]);
-    const amount = amountInWon(pay[2], pay[3]);
-    values["pay-type"] = per ? "per-delivery" : "monthly";
-    values["pay-amount"] = amount;
-    add(per ? "건당 단가" : "월 고정액", won(amount), pay[0]);
+    const suffix = text.slice(pay.index + pay[0].length).match(/^[ \t]*(?:~|∼|～|–|—|-|부터|이상|미만)/);
+    if (suffix) {
+      add("보수 범위", "확정 금액 확인 필요", pay[0] + suffix[0]);
+    } else {
+      const per = /건당|개당|박스당/.test(pay[1]);
+      const amount = amountInWon(pay[2], pay[3]);
+      values["pay-type"] = per ? "per-delivery" : "monthly";
+      values["pay-amount"] = amount;
+      add(per ? "건당 단가" : "월 고정액", won(amount), pay[0]);
+    }
   }
   const count = text.match(/(?:하루|일일|1일|일\s*평균)\s*([\d,]+)\s*(?:건|개|박스)/)
     || text.match(/([\d,]+)\s*(?:건|개|박스)\s*(?:\/\s*일|하루)/);

@@ -139,7 +139,8 @@ async function importLiveJob(job, source, button) {
       if (!accepted) return;
     }
     resetAnalysis();
-    $("#job-ad").value = (job.title + "\n" + description).slice(0, 8000);
+    const lines = source === "work24" ? [job.title, job.salary, description] : [job.title, description];
+    $("#job-ad").value = lines.filter(Boolean).join("\n").slice(0, 8000);
     const sourceUrl = safeJobUrl(job.url, source);
     if (sourceUrl) {
       $("#import-source").hidden = false;
