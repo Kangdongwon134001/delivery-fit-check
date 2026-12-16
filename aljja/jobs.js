@@ -465,7 +465,7 @@ async function marketWork24Jobs(keyword) {
 async function publicNoticeJobs() {
   const local = new URL("public-notices.json", document.baseURI).href;
   const published = location.hostname === "kangdongwon134001.github.io" && location.pathname.startsWith("/delivery-fit-check/");
-  const remote = "https://raw.githubusercontent.com/kangdongwon134001/delivery-fit-check/main/aljja/public-notices.json";
+  const remote = "https://raw.githubusercontent.com/kangdongwon134001/delivery-fit-check/refs/heads/main/aljja/public-notices.json";
   let data;
   if (published) {
     try { data = await fetchJson(remote + "?v=" + Math.floor(Date.now() / 300000)); }
@@ -489,8 +489,12 @@ async function refreshLiveMarket() {
       const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
       const jobs = data.jobs.map((job) => marketJob(job, "public"))
         .filter((job) => job && isDeliveryJob(job.title) && job.deadline >= today);
-      const merged = new Map(market.jobs.map((job) => [marketKey(job), job]));
+      // The index already retains older entries when a refresh is partial.
+      const existing = data.mode === "index" ? market.jobs.filter((job) => job.source !== "public") : market.jobs;
+      const merged = new Map(existing.map((job) => [marketKey(job), job]));
       jobs.forEach((job) => merged.set(marketKey(job), job));
+      market.checkedAt = data.checkedAt;
+      market.indexComplete = data.complete !== false;
       market.jobs = Array.from(merged.values()).sort((a,b) => (Date.parse(b.updated) || 0) - (Date.parse(a.updated) || 0));
       if (note) note.textContent = (data.mode === "index" ? "공개 검색 색인 · " : "나라일터 검색 · ")
         + data.checkedAt.replace("T", " ").slice(0, 16) + " 확인"
