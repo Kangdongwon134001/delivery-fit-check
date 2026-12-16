@@ -16,7 +16,7 @@ const examples = {
 };
 const state = {
   view: "home", step: 1, maxStep: 1, analyzed: false, restored: false,
-  lastText: "", evidence: [], recordId: null, dirty: false
+  lastText: "", evidence: [], recordId: null, dirty: false, assumptions: {}, researchRole: ""
 };
 let installPrompt = null;
 let toastTimer;
@@ -109,7 +109,7 @@ function saveDraft() {
   try {
     sessionStorage.setItem(DRAFT_KEY, JSON.stringify({
       values:readValues(), name:$("#record-name").value, step:state.step,
-      maxStep:state.maxStep, recordId:state.recordId
+      maxStep:state.maxStep, recordId:state.recordId, assumptions:state.assumptions, researchRole:state.researchRole
     }));
   } catch (error) {}
 }
@@ -118,6 +118,8 @@ function restoreDraft() {
     const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null");
     if (!draft || !draft.values || typeof draft.values !== "object") return;
     applyValues(draft.values);
+    state.assumptions = draft.assumptions || {};
+    state.researchRole = draft.researchRole || "";
     $("#record-name").value = typeof draft.name === "string" ? draft.name : "";
     state.analyzed = true;
     state.restored = true;
@@ -150,6 +152,8 @@ function resetAnalysis(removeDraft = true) {
   state.restored = false;
   state.lastText = "";
   state.evidence = [];
+  state.assumptions = {};
+  state.researchRole = "";
   state.recordId = null;
   state.dirty = false;
   $("#ad-error").hidden = true;
@@ -255,6 +259,8 @@ function analyze() {
   if (!state.analyzed || text !== state.lastText) {
     const parsed = extractConditions(text);
     applyValues(parsed.values);
+    state.assumptions = {};
+    state.researchRole = typeof inferResearchRole === "function" ? inferResearchRole(text) : "";
     state.evidence = parsed.evidence;
     state.lastText = text;
     state.restored = false;
@@ -308,12 +314,15 @@ function renderResult() {
   $("#result-number").textContent = result.balance === null ? "계산 보류" : won(result.balance);
   $("#result-explainer").textContent = result.balance === null
     ? "보수나 비용에 필요한 값이 남아 있어요. 아래 질문을 확인해 주세요."
-    : "확인한 월 보수에서 직접 부담하는 비용을 뺀 세금 전 추정치예요.";
+    : Object.keys(state.assumptions || {}).length
+      ? "조사 참고값을 포함한 입력 조건에서 직접 부담하는 비용을 뺀 추정치예요."
+      : "입력한 월 보수에서 직접 부담하는 비용을 뺀 세금 전 추정치예요.";
   $("#gross-output").textContent = result.gross === null ? "미확인" : won(result.gross);
   $("#cost-output").textContent = result.total === null ? "미확인" : won(result.total);
   $("#hourly-output").textContent = result.hourly === null ? "근무일과 시간 필요" : won(result.hourly) + " / 시간";
   const list = $("#question-list");
   list.replaceChildren(...questionsFor(result).map((question) => element("li", "", question)));
+  if (typeof renderAssumptionResult === "function") renderAssumptionResult();
   updateSaveButton();
 }
 function validateStep(step) {
@@ -374,6 +383,7 @@ function renderRoute() {
       if (n === step) button.setAttribute("aria-current", "step");
       else button.removeAttribute("aria-current");
     });
+    if (step === 2 && typeof renderResearch === "function") renderResearch();
     if (step === 4) renderResult();
   }
   $("#restored-note").hidden = !state.restored;
@@ -403,7 +413,10 @@ function recordRow(record, compact) {
   const badge = element("span", "record-icon");
   badge.append(icon("analysis"));
   const text = element("span", "record-text");
-  text.append(element("strong", "", record.name || "배송 일자리 분석"), element("small", "", dateText(record.updatedAt)));
+  const hasAssumptions = Object.entries(record.assumptions || {}).some(([id, item]) =>
+    item && String(item.value) === String(record.values[id]));
+  text.append(element("strong", "", record.name || "배송 일자리 분석"),
+    element("small", "", dateText(record.updatedAt) + (hasAssumptions ? " · 조사값 가정 포함" : "")));
   open.append(badge, text);
   const result = calculateValues(record.values);
   row.append(open, element("span", "record-value", result.balance === null ? "계산 보류" : won(result.balance)));
@@ -469,7 +482,8 @@ function saveRecord() {
   const existing = records.find((record) => record.id === id);
   const record = {
     id, name:$("#record-name").value.trim() || "배송 일자리 분석",
-    createdAt:existing ? existing.createdAt : now, updatedAt:now, values:readValues()
+    createdAt:existing ? existing.createdAt : now, updatedAt:now, values:readValues(),
+    assumptions:state.assumptions, researchRole:state.researchRole
   };
   const next = records.filter((item) => item.id !== id);
   next.unshift(record);
@@ -491,6 +505,8 @@ async function openRecord(id) {
   }
   resetAnalysis();
   applyValues(record.values);
+  state.assumptions = record.assumptions || {};
+  state.researchRole = record.researchRole || "";
   $("#record-name").value = record.name || "";
   state.analyzed = true;
   state.restored = true;
@@ -524,7 +540,12 @@ $("#job-ad").addEventListener("input", () => {
   markDirty();
 });
 fieldIds.forEach((id) => {
-  $("#" + id).addEventListener("input", () => { syncFields(); markDirty(); });
+  $("#" + id).addEventListener("input", () => {
+    delete state.assumptions[id];
+    syncFields();
+    markDirty();
+    if (typeof renderResearch === "function") renderResearch();
+  });
 });
 costFields.forEach((entry) => {
   $("#" + entry[2]).addEventListener("change", () => { syncFields(); markDirty(); });
@@ -608,7 +629,7 @@ window.addEventListener("beforeunload", (event) => {
   }
 });
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
-  window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js?v=7").catch(() => {}); });
+  window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js?v=8").catch(() => {}); });
 }
 if (window.matchMedia("(display-mode: standalone)").matches || navigator.standalone) $("#install-button").hidden = true;
 resetAnalysis(false);
