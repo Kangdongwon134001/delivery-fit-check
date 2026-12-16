@@ -156,6 +156,8 @@ main:focus { outline: none; }
 .jobs-panel { padding: 20px; }
 .jobs-controls { display: grid; grid-template-columns: auto minmax(130px, 210px) auto minmax(160px, 1fr); align-items: center; gap: 10px; }
 .jobs-controls label { font-size: 14px; font-weight: 700; }
+#jobs-employment-wrap { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
+#jobs-employment-wrap select { width: auto; min-width: 110px; }
 .jobs-controls select, .jobs-controls input { min-width: 0; width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--paper); color: var(--ink); }
 .jobs-search { display: flex; gap: 8px; }
 .jobs-search .outline-button, .job-actions .outline-button { padding: 0 14px; white-space: nowrap; }
