@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090a08">
+  <meta name="description" content="배송 일자리 공고의 조건을 확인하고 내 비용으로 예상 잔액을 계산해 보는 알짜 MVP">
+  <title>알짜 — 알고 선택하는 진짜 수익</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="알짜 홈">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" role="img">
+          <path d="M13 15.5h22a4 4 0 0 1 4 4v13a4 4 0 0 1-4 4H13a4 4 0 0 1-4-4v-13a4 4 0 0 1 4-4Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="m18 15 6-7 6 7M17 24h.1M31 24h.1" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/>
+          <path d="M19 29c1.5 2 3.2 3 5 3s3.5-1 5-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="37" cy="37" r="8" fill="#10110e" stroke="currentColor" stroke-width="2.4"/>
+          <path d="m33.8 37 2.2 2.3 4.3-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <span class="brand-word">알짜</span>
+    </a>
+    <div class="header-note"><span class="status-dot"></span> 배송 일자리 조건 분석</div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="hero-lockup">
+        <span class="hero-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48">
+            <path d="M13 15.5h22a4 4 0 0 1 4 4v13a4 4 0 0 1-4 4H13a4 4 0 0 1-4-4v-13a4 4 0 0 1 4-4Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="m18 15 6-7 6 7M17 24h.1M31 24h.1" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/>
+            <path d="M19 29c1.5 2 3.2 3 5 3s3.5-1 5-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="37" cy="37" r="8" fill="#10110e" stroke="currentColor" stroke-width="2.4"/>
+            <path d="m33.8 37 2.2 2.3 4.3-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <p class="eyebrow">알고 선택하는 <strong>진짜 수익</strong></p>
+      </div>
+      <h1 id="hero-title">월 500만원이라는 배송 일자리,<br><span>그래서 실제로 얼마 남을까?</span></h1>
+      <p class="hero-copy">공고 속 조건을 하나씩 확인하고, 내 비용으로 계산해 보세요.</p>
+      <div class="hero-rule"><span>알짜 · 조건 확인부터 선택까지</span><span>계산값은 입력 조건에 따른 세금 전 추정치입니다.</span></div>
+    </section>
+
+    <section class="workflow" aria-label="알짜 이용 단계">
+      <ol class="steps">
+        <li class="current"><span>01</span> 공고 입력</li>
+        <li><span>02</span> 조건 확인</li>
+        <li><span>03</span> 내 비용 입력</li>
+        <li><span>04</span> 예상 결과</li>
+      </ol>
+    </section>
+
+    <section class="workspace" aria-label="배송 일자리 분석 도구">
+      <div class="section-heading">
+        <div><p class="section-kicker">먼저 공고를 읽어볼게요</p><h2>어떤 조건으로 일하게 되나요?</h2></div>
+        <span class="step-badge">01 / 04</span>
+      </div>
+      <div class="input-grid">
+        <div class="panel ad-panel">
+          <div class="panel-topline"><label for="job-ad">채용 공고 문구</label><span class="privacy-note">입력 내용은 브라우저 안에서만 처리돼요</span></div>
+          <textarea id="job-ad" rows="8" maxlength="8000" placeholder="급여, 배송 건수, 근무 시간과 차량 조건이 적힌 공고를 붙여 넣어 주세요.&#10;&#10;전화번호나 담당자 이름 등 개인정보는 지우고 입력해 주세요."></textarea>
+          <div class="input-actions">
+            <div class="sample-actions">
+              <button class="text-button" type="button" id="load-incomplete">예시 불러오기 <span>조건이 빠진 공고</span></button>
+              <button class="text-button secondary" type="button" id="load-complete">계산 예시 <span>가상 입력값</span></button>
+            </div>
+            <button class="button button-primary" type="button" id="analyze-button">조건 후보 찾기 <span aria-hidden="true">↗</span></button>
+          </div>
+          <p class="microcopy">자동 인식은 숫자와 단위를 찾는 보조 기능입니다. 공고 내용과 맞는지 직접 확인해 주세요.</p>
+        </div>
+
+        <aside class="panel scan-panel" aria-live="polite" aria-labelledby="scan-title">
+          <div class="scan-head"><div><p class="section-kicker">공고 문구에서 찾은 정보</p><h3 id="scan-title">조건 후보</h3></div><span class="scan-count" id="scan-count">대기 중</span></div>
+          <div id="scan-summary" class="scan-summary">
+            <span class="scan-icon" aria-hidden="true">↳</span>
+            <p>공고를 입력하면 급여 방식과 근무 조건을 찾아 원문과 함께 보여드려요.</p>
+          </div>
+          <ul class="evidence-list" id="evidence-list" aria-label="찾은 조건과 원문 근거"></ul>
+          <p class="scan-footnote">공고에 없는 수치나 비용은 자동으로 채우지 않습니다.</p>
+        </aside>
+      </div>
+
+      <section class="panel conditions-panel" aria-labelledby="conditions-title">
+        <div class="section-heading compact">
+          <div><p class="section-kicker">공고 조건을 확인해 주세요</p><h2 id="conditions-title">계산에 사용할 항목</h2></div>
+          <span class="status-label"><span class="status-dot"></span> 직접 수정할 수 있어요</span>
+        </div>
+        <div class="fields-grid">
+          <div class="field">
+            <label for="pay-type">보수 지급 방식</label>
+            <select id="pay-type"><option value="unknown">공고만으로 알 수 없음</option><option value="monthly">월 고정액</option><option value="per-delivery">건당 지급</option></select>
+            <span class="field-help">급여인지 매출인지 공고 표현을 확인하세요.</span>
+          </div>
+          <div class="field">
+            <label for="pay-amount">월 보수 또는 건당 단가 <span class="unit">원</span></label>
+            <input id="pay-amount" type="number" inputmode="numeric" min="0" placeholder="예: 730" autocomplete="off">
+            <span class="field-help" id="pay-amount-help">건당 방식이면 1건 기준 금액</span>
+          </div>
+          <div class="field">
+            <label for="daily-count">하루 배송 건수 <span class="unit">건</span></label>
+            <input id="daily-count" type="number" inputmode="numeric" min="0" placeholder="공고나 본인 예상값" autocomplete="off">
+            <span class="field-help">건당 지급일 때만 필요한 값</span>
+          </div>
+          <div class="field">
+            <label for="work-days">월 근무일 <span class="unit">일</span></label>
+            <input id="work-days" type="number" inputmode="numeric" min="0" max="31" placeholder="예: 25" autocomplete="off">
+            <span class="field-help">휴무일을 뺀 실제 근무일</span>
+          </div>
+          <div class="field">
+            <label for="hours-per-day">하루 총 투입시간 <span class="unit">시간</span></label>
+            <input id="hours-per-day" type="number" inputmode="decimal" min="0" step="0.5" placeholder="상차·대기 포함" autocomplete="off">
+            <span class="field-help">출근부터 일을 마칠 때까지 직접 확인</span>
+          </div>
+        </div>
+        <div class="time-note" id="time-note" hidden></div>
+      </section>
+
+      <section class="panel costs-panel" aria-labelledby="costs-title">
+        <div class="section-heading compact">
+          <div><p class="section-kicker">내 상황에 맞는 비용을 입력해요</p><h2 id="costs-title">한 달 동안 내가 부담할 금액</h2></div>
+          <span class="status-label">모르면 비워 두세요</span>
+        </div>
+        <div class="cost-intro"><span class="cost-symbol" aria-hidden="true">−</span><p>비용을 모르는 상태를 0원으로 보지 않습니다. 부담 없음 또는 회사 부담을 확인한 항목만 0원으로 계산합니다.</p></div>
+        <div class="costs-grid">
+          <div class="cost-field">
+            <label for="fuel-cost">유류·주행비 <span class="unit">월 원</span></label>
+            <input id="fuel-cost" type="number" min="0" inputmode="numeric" placeholder="월 예상 부담액">
+            <label class="check-row"><input type="checkbox" id="fuel-none"><span>부담 없음 또는 회사 부담을 확인</span></label>
+          </div>
+          <div class="cost-field">
+            <label for="vehicle-cost">차량·임대·보험 <span class="unit">월 원</span></label>
+            <input id="vehicle-cost" type="number" min="0" inputmode="numeric" placeholder="월 예상 부담액">
+            <label class="check-row"><input type="checkbox" id="vehicle-none"><span>부담 없음 또는 회사 부담을 확인</span></label>
+          </div>
+          <div class="cost-field">
+            <label for="other-cost">정비·통행료·기타 <span class="unit">월 원</span></label>
+            <input id="other-cost" type="number" min="0" inputmode="numeric" placeholder="월 예상 부담액">
+            <label class="check-row"><input type="checkbox" id="other-none"><span>부담 없음 또는 회사 부담을 확인</span></label>
+          </div>
+        </div>
+      </section>
+
+      <section class="result-panel" aria-labelledby="result-title" aria-live="polite">
+        <div class="result-main">
+          <div class="result-heading"><p class="section-kicker">입력한 조건 기준</p><h2 id="result-title">비용 차감 후 예상 잔액</h2><span class="result-caption">세금·4대 보험 등 제외, 보장 금액 아님</span></div>
+          <div class="result-number" id="result-number">계산 보류</div>
+          <p class="result-explainer" id="result-explainer">필수 조건을 확인하면 이곳에 월 기준 예상 잔액이 표시돼요.</p>
+        </div>
+        <div class="result-detail">
+          <div class="result-line"><span>확인된 월 보수</span><strong id="gross-output">—</strong></div>
+          <div class="result-line"><span>확인된 월 부담 비용</span><strong id="cost-output">—</strong></div>
+          <div class="result-line"><span>총 투입시간 기준 시간당 잔액</span><strong id="hourly-output">—</strong></div>
+          <button class="button button-primary calculate-button" type="button" id="calculate-button">내 조건으로 다시 계산</button>
+        </div>
+      </section>
+
+      <section class="questions-section" aria-labelledby="questions-title">
+        <div class="questions-heading"><div><p class="section-kicker">계약 전에 물어볼 것</p><h2 id="questions-title">공고에서 더 확인할 질문</h2></div><span id="question-count">조건을 입력하면 정리돼요</span></div>
+        <ol class="question-list" id="question-list"><li class="empty-question">먼저 공고를 입력해 조건을 확인해 주세요.</li></ol>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-brand"><span class="footer-dot"></span> 알짜</div>
+    <p>계산 결과는 입력한 공고 조건과 개인 비용을 바탕으로 한 참고용 추정치입니다. 세금·보험료·계약조건을 확정하거나 일자리의 안전성을 판단하지 않습니다.</p>
+    <p class="footer-tech">MVP 자동 인식: 브라우저 안의 규칙 기반 조건 후보 추출 · 공고 원문 서버 전송 없음</p>
+  </footer>
+</body>
+</html>
+
