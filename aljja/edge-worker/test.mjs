@@ -32,8 +32,8 @@ test('falls back to the verified index when the source refuses access', async ()
     const address = String(url);
     if (address.endsWith('/robots.txt')) return new Response('User-agent: *\nDisallow:');
     if (address.includes('gojobs.go.kr')) return new Response('Forbidden', {status:403});
-    if (address.includes('raw.githubusercontent.com')) return Response.json({checkedAt:'2026-12-17T00:17+09:00', jobs:[
-      {id:'123', title:'수원우체국 집배원 채용', company:'수원우체국', location:'수원 지역', published:'2026-12-16', deadline:'2099-12-24', url:'https://www.gojobs.go.kr/apmView.do?empmnsn=123'}
+    if (address.includes('raw.githubusercontent.com')) return Response.json({checkedAt:'2026-12-17T00:17+09:00', complete:false, jobs:[
+      {id:'123', title:'수원우체국 집배원 채용', company:'수원우체국', location:'수원 지역', published:'2026-12-16', deadline:'2099-12-24', stale:true, url:'https://www.gojobs.go.kr/apmView.do?empmnsn=123'}
     ]});
     throw new Error('Unexpected URL');
   };
@@ -42,6 +42,7 @@ test('falls back to the verified index when the source refuses access', async ()
     const data = await response.json();
     assert.equal(response.status, 200); assert.equal(data.mode, 'index');
     assert.equal(data.sourceStatus, 'SOURCE_HTTP_403'); assert.equal(data.jobs.length, 1);
+    assert.equal(data.complete, false); assert.equal(data.jobs[0].stale, true);
   } finally { globalThis.fetch = original; }
 });
 

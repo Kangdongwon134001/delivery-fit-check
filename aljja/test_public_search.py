@@ -4,6 +4,9 @@ from datetime import date
 import importlib.util
 from pathlib import Path
 import unittest
+from unittest.mock import patch
+from tempfile import TemporaryDirectory
+import json
 
 spec = importlib.util.spec_from_file_location('public_search', Path(__file__).with_name('search-public-notices.py'))
 search = importlib.util.module_from_spec(spec)
@@ -11,6 +14,24 @@ spec.loader.exec_module(search)
 
 
 class PublicSearchTests(unittest.TestCase):
+    def test_partial_refresh_preserves_and_marks_older_results(self):
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / 'index.json'
+            old = {'id':'555', 'title':'수원 집배원 채용', 'company':'수원우체국', 'published':'2026-12-01',
+                   'deadline':'2099-12-24', 'url':'https://www.gojobs.go.kr/apmView.do?empmnsn=555'}
+            output.write_text(json.dumps({'checkedAt':'2026-12-16T00:00+09:00', 'jobs':[old]}), encoding='utf-8')
+            def search_page(keyword, page):
+                if keyword == '배송기사': raise OSError('temporary failure')
+                return [(['서울 집배원 채용', '서울우체국', '2026-12-16', '2099-12-24'], '/apmView.do?empmnsn=123')]
+            with patch.object(search, 'OUTPUT', output), patch.object(search, 'KEYWORDS', ('집배원','배송기사')), \
+                 patch.object(search, 'check_public_search'), patch.object(search, 'search_page', side_effect=search_page), \
+                 patch.object(search.time, 'sleep'):
+                search.main()
+            result = json.loads(output.read_text(encoding='utf-8'))
+            self.assertFalse(result['complete'])
+            self.assertEqual(result['lastCompleteAt'], '2026-12-16T00:00+09:00')
+            self.assertTrue(next(job for job in result['jobs'] if job['id'] == '555')['stale'])
+            self.assertFalse(next(job for job in result['jobs'] if job['id'] == '123')['stale'])
     def test_parse_public_list(self):
         parser = search.NoticeTable()
         parser.feed("""<table id="apmTbl"><tr><td>1</td>

@@ -151,7 +151,7 @@ async function indexedSearch(keyword, latest, sourceError) {
     j.url === SOURCE + '/apmView.do?empmnsn=' + j.id && j.deadline >= kstDate() &&
     ROLE.test(j.title) && !EXCLUDE.test(j.title) && (latest || terms.every(t =>
       normalize([j.title,j.company,j.location].join(' ')).includes(t))));
-  return {jobs, complete:true, checkedAt:indexCache.data.checkedAt, mode:'index',
+  return {jobs, complete:indexCache.data.complete !== false, checkedAt:indexCache.data.checkedAt, mode:'index',
     sourceStatus:/^(SOURCE_HTTP_\d{3}|SOURCE_CONNECTION|SOURCE_SCHEMA|ROBOTS_DENIED)$/.test(sourceError || '') ? sourceError : 'SOURCE_UNAVAILABLE'};
 }
 function cors(request) {

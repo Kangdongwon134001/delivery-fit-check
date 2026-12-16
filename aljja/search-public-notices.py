@@ -152,22 +152,41 @@ def main():
     today = now.date()
     check_public_search()
     notices = {}
+    failed = []
     for keyword in KEYWORDS:
         # Low-volume searches of the site's public search form, with a bounded page count.
         for page in (1, 2):
-            rows = search_page(keyword, page)
+            try:
+                rows = search_page(keyword, page)
+            except (OSError, ValueError, RuntimeError) as exc:
+                failed.append(keyword)
+                print(f'Public search delayed for {keyword}: {exc}', file=sys.stderr)
+                break
             for item in collect_notices(rows, today):
+                item['seenAt'] = now.isoformat(timespec='minutes')
+                item['stale'] = False
                 notices[item['id']] = item
             time.sleep(2)
             if len(rows) < 10:
                 break
 
-    if not notices:
+    if failed and not notices:
         raise RuntimeError('No matching notices found; keeping the previous index')
+    previous_complete = ''
+    if failed and OUTPUT.exists():
+        previous = json.loads(OUTPUT.read_text(encoding='utf-8'))
+        previous_complete = previous.get('lastCompleteAt') or (previous.get('checkedAt', '') if previous.get('complete', True) else '')
+        for item in previous.get('jobs', []):
+            if (item.get('id') not in notices and item.get('deadline', '') >= today.isoformat()
+                    and ROLE.search(item.get('title', '')) and not EXCLUDE.search(item.get('title', ''))):
+                notices[item['id']] = {**item, 'stale': True,
+                    'seenAt': item.get('seenAt') or previous.get('checkedAt', '')}
     # A change notice supersedes an earlier notice for the same organization and deadline.
     payload = {
         'checkedAt': now.isoformat(timespec='minutes'),
         'source': '인사혁신처 나라일터 채용정보',
+        'complete': not failed,
+        'lastCompleteAt': previous_complete if failed else now.isoformat(timespec='minutes'),
         'jobs': deduplicate(notices.values())
     }
     temporary = OUTPUT.with_suffix('.tmp')

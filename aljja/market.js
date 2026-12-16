@@ -1,7 +1,7 @@
 "use strict";
 
 const MARKET_SAVED_KEY = "aljja.saved-jobs.v1";
-const market = { jobs:[], searchJobs:[], category:"all", query:"", loaded:false, loading:false, errors:[], lastList:"home", searchRequest:0, checkedAt:"", liveStatus:"" };
+const market = { jobs:[], searchJobs:[], category:"all", query:"", loaded:false, loading:false, errors:[], lastList:"home", searchRequest:0, checkedAt:"", indexComplete:true, liveStatus:"" };
 let marketSearchTimer;
 let publicSearchTimer;
 let latestPublicRequest = null;
@@ -23,6 +23,7 @@ function marketJob(raw, source) {
     company:String(raw.company || (source === "coupang" ? "쿠팡 채용" : source === "public" ? "정책브리핑" : "고용24")).slice(0, 100),
     location:String(raw.location || "").slice(0, 120),
     salary:String(raw.salary || "").slice(0, 100),
+    stale:raw.stale === true,
     updated:String(raw.updated || raw.published || "").slice(0, 40),
     deadline:/^\d{4}-\d{2}-\d{2}$/.test(raw.deadline || "") ? raw.deadline : ""
   };
@@ -177,6 +178,7 @@ function marketCard(job) {
   const pay = element("p", job.salary ? "market-pay" : "market-pay-unset", job.salary || "급여 원문 확인");
   const updated = marketUpdated(job.deadline || job.updated);
   if (updated) pay.append(element("span", "market-date", (job.deadline ? " · 마감 " : " · 게시 ") + updated));
+  if (job.stale) pay.append(element("span", "market-date", " · 이전 검색 결과"));
   body.append(title, top, pay);
   link.append(marketArt(kind), body);
   row.append(link, marketFavoriteButton(job));
@@ -243,6 +245,7 @@ async function publicNoticeJobs() {
   } else data = await fetchJson(local);
   if (!Array.isArray(data.jobs) || !/^\d{4}-\d{2}-\d{2}T/.test(data.checkedAt || "")) throw new Error("공개 공고 목록 형식 오류");
   market.checkedAt = data.checkedAt;
+  market.indexComplete = data.complete !== false;
   const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
   return data.jobs.map((job) => marketJob(job, "public"))
     .filter((job) => job && isDeliveryJob(job.title) && job.deadline && job.deadline >= today);
@@ -289,7 +292,8 @@ async function loadMarketJobs(force = false) {
   const indexNote = $("#market-index-note");
   const delayed = market.checkedAt && Date.now() - Date.parse(market.checkedAt) > 36 * 3600000;
   if (indexNote) indexNote.textContent = market.checkedAt
-    ? "공공 공고 자동 검색 · " + market.checkedAt.replace("T", " ").slice(0, 16) + " 기준" + (delayed ? " · 갱신 지연" : "")
+    ? "공공 공고 자동 검색 · " + market.checkedAt.replace("T", " ").slice(0, 16) + " 기준"
+      + (delayed || !market.indexComplete ? " · 갱신 지연" : "")
     : "공공 공고 검색 결과를 불러오지 못했어요.";
   renderMarketList();
   refreshLiveMarket();
@@ -336,6 +340,7 @@ async function renderMarketDetail() {
   hero.append(marketArt(marketIllustration(job)), head);
   const info = element("div", "market-detail-info");
   info.append(element("strong", "", job.salary || "급여 원문 확인"), element("span", "", marketLocation(job.location)));
+  if (job.stale) info.append(element("span", "", "이전 검색 결과 · 원문 재확인"));
   const actions = element("div", "market-detail-actions");
   const original = element("a", "market-primary", "채용 원문 보기 ↗");
   original.href = job.url; original.target = "_blank"; original.rel = "noopener noreferrer";
