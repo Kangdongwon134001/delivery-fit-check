@@ -42,6 +42,11 @@ body { background: #faf9f6; }
 }
 .market-search input:focus-visible { outline: 0; }
 .market-search input::placeholder { color: #777b6e; opacity: 1; }
+.market-search button {
+  flex: 0 0 auto; border: 0; border-radius: 9px; padding: 8px 10px;
+  background: #ffcc3e; color: #282315; font-size: 12px; font-weight: 700;
+}
+.market-search button[hidden] { display: none; }
 .market-filters { display: flex; gap: 8px; overflow-x: auto; padding: 15px 2px 19px; scrollbar-width: none; }
 .market-filters::-webkit-scrollbar { display: none; }
 .market-filters button {

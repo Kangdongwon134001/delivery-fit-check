@@ -3,3 +3,4 @@
 window.ALJJA_API_BASE = "";
 window.ALJJA_WORK24_ENABLED = false;
 window.ALJJA_OPINET_ENABLED = false;
+window.ALJJA_PUBLIC_SEARCH_ENABLED = false;

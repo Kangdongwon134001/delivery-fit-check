@@ -1,11 +1,11 @@
 "use strict";
 
 const CACHE_PREFIX = "aljja-" + new URL(self.registration.scope).pathname + "-";
-const CACHE_NAME = CACHE_PREFIX + "app-v15";
+const CACHE_NAME = CACHE_PREFIX + "app-v16";
 const FILES = [
-  "./?v=15", "./index.html?v=15", "./styles.css?v=15", "./app.js?v=15", "./manifest.webmanifest",
+  "./?v=16", "./index.html?v=16", "./styles.css?v=16", "./app.js?v=16", "./manifest.webmanifest",
   "./icon.svg", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png",
-  "./runtime-config.js?v=15", "./jobs.js?v=15", "./research.js?v=15", "./compare.js?v=15", "./work24-source.png", "./fuel-prices.json", "./public-notices.json"
+  "./runtime-config.js?v=16", "./jobs.js?v=16", "./research.js?v=16", "./compare.js?v=16", "./work24-source.png", "./fuel-prices.json", "./public-notices.json"
 ];
 
 self.addEventListener("install", (event) => {
@@ -31,7 +31,7 @@ self.addEventListener("fetch", (event) => {
     } catch (error) {
       const cached = await cache.match(request, {ignoreSearch:true});
       if (cached) return cached;
-      if (request.mode === "navigate") return (await cache.match("./index.html?v=15")) || Response.error();
+      if (request.mode === "navigate") return (await cache.match("./index.html?v=16")) || Response.error();
       return Response.error();
     }
   })());

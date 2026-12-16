@@ -13,6 +13,7 @@ import time
 import threading
 import json
 import math
+import importlib.util
 
 
 ROOT = Path(__file__).resolve().parent
@@ -51,10 +52,39 @@ CACHE = {}
 LOCK = threading.Lock()
 CALL_TIMES = []
 UPSTREAM_SLOTS = threading.BoundedSemaphore(4)
+PUBLIC_SLOTS = threading.BoundedSemaphore(2)
+PUBLIC_CALLS = []
+spec = importlib.util.spec_from_file_location("aljja_public_search", ROOT / "search-public-notices.py")
+public_search = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(public_search)
 
 
 class RateLimitError(ValueError):
     pass
+
+
+def search_public_notices(keyword):
+    cache_key = ("public-notices", keyword)
+    now = time.monotonic()
+    with LOCK:
+        cached = CACHE.get(cache_key)
+        if cached and now - cached[0] < 600:
+            return cached[1]
+        PUBLIC_CALLS[:] = [stamp for stamp in PUBLIC_CALLS if now - stamp < 60]
+        if len(PUBLIC_CALLS) >= 12:
+            raise RateLimitError()
+        if not PUBLIC_SLOTS.acquire(blocking=False):
+            raise RateLimitError()
+        PUBLIC_CALLS.append(now)
+    try:
+        jobs = public_search.search_live(keyword)
+        with LOCK:
+            if len(CACHE) >= 64:
+                CACHE.clear()
+            CACHE[cache_key] = (now, jobs)
+        return jobs
+    finally:
+        PUBLIC_SLOTS.release()
 
 
 def upstream_request(request):
@@ -243,12 +273,23 @@ class Handler(BaseHTTPRequestHandler):
         elif parsed.path.startswith("/api/") and self.headers.get("Sec-Fetch-Site", "same-origin") not in {"same-origin", "none"}:
             return self.send_json(403, {"error": "외부 요청은 허용하지 않아요."})
         if parsed.path == "/api/status":
-            return self.send_json(200, {"work24": bool(KEY), "opinet": bool(OPINET_KEY)})
+            return self.send_json(200, {"work24": bool(KEY), "opinet": bool(OPINET_KEY), "publicSearch": True})
         if parsed.path == "/runtime-config.js":
             config = ("window.ALJJA_WORK24_ENABLED = " + ("true" if KEY else "false") + ";\n"
-                      + "window.ALJJA_OPINET_ENABLED = " + ("true" if OPINET_KEY else "false") + ";")
+                      + "window.ALJJA_OPINET_ENABLED = " + ("true" if OPINET_KEY else "false") + ";\n"
+                      + "window.ALJJA_PUBLIC_SEARCH_ENABLED = true;")
             return self.send_bytes(200, config.encode(),
                                    "text/javascript; charset=utf-8", True)
+        if parsed.path == "/api/public-notices":
+            keyword = parse_qs(parsed.query).get("keyword", [""])[0].strip()
+            if not re.fullmatch(r"[가-힣a-zA-Z0-9 ]{2,25}", keyword):
+                return self.send_json(400, {"error": "검색어는 2~25자로 입력해 주세요."})
+            try:
+                return self.send_json(200, {"jobs": search_public_notices(keyword)})
+            except RateLimitError:
+                return self.send_json(429, {"error": "검색 요청이 많아요. 잠시 후 다시 시도해 주세요."})
+            except (OSError, ValueError, RuntimeError):
+                return self.send_json(502, {"error": "나라일터 검색에 연결하지 못했어요."})
         if parsed.path == "/api/opinet/prices":
             if not OPINET_KEY:
                 return self.send_json(503, {"error": "오피넷 인증키가 필요해요."})

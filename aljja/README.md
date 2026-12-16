@@ -26,9 +26,11 @@ GitHub Pages의 **게시된 평균가 불러오기**는 한국석유공사 오�
 
 ## 실제 공고 조회
 
-첫 화면은 정책브리핑의 공개 채용 검색 화면에서 기사·집배 직무를 정기 검색한 링크를 표시합니다. 검색은 GitHub Actions의 `update-public-notices.yml`에서 매일 두 번 실행합니다. 공고 본문은 저장하지 않습니다. 목록에는 검색 기준 시각과 마감일이 표시되며, 실제 접수 일정과 보수는 원문에서 확인합니다. GitHub Pages는 검색 프로그램을 직접 실행할 수 없어 공개된 검색 결과를 불러옵니다. 민간 공고는 사람인·잡코리아·고용24 검색 링크를 이용할 수 있습니다.
+첫 화면은 나라일터의 공개 채용 검색 화면에서 기사·집배 직무를 정기 검색한 링크를 표시합니다. 검색은 GitHub Actions의 `update-public-notices.yml`에서 매일 두 번 실행합니다. 공고 본문은 저장하지 않습니다. 목록에는 검색 기준 시각과 마감일이 표시되며, 실제 접수 일정과 보수는 원문에서 확인합니다. GitHub Pages는 검색 프로그램을 직접 실행할 수 없어 공개된 검색 결과를 불러옵니다. 민간 공고는 사람인·잡코리아·고용24 검색 링크를 이용할 수 있습니다.
 
-검색 프로그램은 `python search-public-notices.py`로 실행합니다. 정책브리핑의 공개 검색 양식과 robots.txt를 확인하며, 결과에는 제목·기관·게시일·마감일·원문 링크만 남깁니다. [정책브리핑 저작권 정책](https://www.korea.kr/guide/copyRight.do)을 확인하세요. 검색 실패 시 이전 목록을 유지합니다. 운영·모니터링과 합격자 발표 공고는 제외합니다. 검색 대상과 페이지 수는 스크립트에서 조정할 수 있습니다.
+검색 프로그램은 `python search-public-notices.py`로 실행합니다. [나라일터 채용 검색](https://www.gojobs.go.kr/apmList.do)의 공개 검색 양식과 robots.txt를 확인하며, 결과에는 제목·기관·게시일·마감일·원문 링크만 남깁니다. 검색 실패 시 이전 목록을 유지합니다. 운영·모니터링과 합격자 발표 공고는 제외합니다. 검색 대상과 페이지 수는 스크립트에서 조정할 수 있습니다.
+
+Windows에서 `./start-aljja.ps1` 또는 `python work24-server.py`를 실행하면 인증키 없이도 로컬 앱을 열 수 있습니다. 로컬 앱에서는 검색어를 입력한 뒤 **나라일터에서 찾기**를 눌러 공개 검색을 실행합니다. 한 번에 첫 검색 페이지를 조회하고 같은 검색어는 10분 동안 캐시합니다. GitHub Pages에서는 서버 검색 버튼이 표시되지 않으며 공개된 정기 검색 결과만 불러옵니다. 실시간 검색을 Pages와 함께 쓰려면 별도의 HTTPS 서버가 필요합니다.
 
 고용24는 기사 공고 검색에 더 적합하지만 승인된 이용기관의 인증키가 필요합니다. 상용직과 일용직을 나누어 조회할 수 있습니다. 오피넷 전국 평균 유가도 인증키가 필요합니다. 인증 서버가 없는 GitHub Pages에서는 고용24 조회와 유가 자동 조회가 비활성화되고, 공개 채용 조회와 수동 유류비 계산은 계속 사용할 수 있습니다.
 
@@ -53,7 +55,7 @@ Windows에서 해당 사용자 계정의 `%LOCALAPPDATA%\Aljja\opinet-key.dpapi`
 
 HTTPS 서버를 별도로 운영할 권한과 키가 있다면 이 폴더의 `Dockerfile` 또는 `python work24-server.py`로 API 서버를 배포할 수 있습니다. 서버 환경변수에 `WORK24_AUTH_KEY`, `OPINET_API_KEY` 중 발급받은 키를 설정합니다. `ALJJA_ALLOWED_ORIGIN`에는 `https://kangdongwon134001.github.io`처럼 Pages의 출처만, `ALJJA_PUBLIC_HOST`에는 HTTPS API 서버의 호스트명만 입력합니다. 호스팅 환경의 `PORT`도 사용합니다. `/healthz`는 상태 확인 경로입니다.
 
-서버가 준비되면 `runtime-config.js`의 `ALJJA_API_BASE`에 API 서버의 HTTPS 주소를 넣고, 키를 설정한 서비스의 `ALJJA_WORK24_ENABLED`, `ALJJA_OPINET_ENABLED`만 `true`로 바꿔 Pages에 배포합니다. 키는 이 파일에 넣지 않습니다. 서버는 지정 출처만 허용하고 외부 호출량과 동시 요청을 제한합니다. 출처 제한은 인증 수단이 아니므로 공개 운영 시 별도의 인증, 지속적인 호출량 모니터링과 제공기관 이용 조건 검토가 필요합니다.
+서버가 준비되면 `runtime-config.js`의 `ALJJA_API_BASE`에 API 서버의 HTTPS 주소를 넣습니다. 나라일터 검색에는 `ALJJA_PUBLIC_SEARCH_ENABLED`를, 키를 설정한 서비스에는 `ALJJA_WORK24_ENABLED`, `ALJJA_OPINET_ENABLED`를 `true`로 바꿔 Pages에 배포합니다. 키는 이 파일에 넣지 않습니다. 서버는 지정 출처만 허용하고 외부 호출량과 동시 요청을 제한합니다. 출처 제한은 인증 수단이 아니므로 공개 운영 시 별도의 인증, 지속적인 호출량 모니터링과 제공기관 이용 조건 검토가 필요합니다.
 
 ## 누락 조건 조사
 

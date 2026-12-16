@@ -5,13 +5,14 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
+import socket
 import sys
 import time
+from functools import lru_cache
 from urllib import error, parse, request, robotparser
 
-BASE = 'https://www.korea.kr'
-LIST = BASE + '/archive/recruitInfoList.do'
-POLICY = BASE + '/guide/copyRight.do'
+BASE = 'https://www.gojobs.go.kr'
+LIST = BASE + '/apmList.do'
 AGENT = 'AljjaNoticeSearch/1.0 (+https://kangdongwon134001.github.io/delivery-fit-check/aljja/)'
 KST = timezone(timedelta(hours=9))
 KEYWORDS = ('집배원', '소포배달원', '택배기사', '배송기사', '배달원', '납품기사')
@@ -24,6 +25,7 @@ class NoticeTable(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.in_table = False
+        self.found_table = False
         self.in_row = False
         self.in_cell = False
         self.rows = []
@@ -32,8 +34,9 @@ class NoticeTable(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        if tag == 'table' and 'table_list' in attrs.get('class', '').split():
+        if tag == 'table' and attrs.get('id') == 'apmTbl':
             self.in_table = True
+            self.found_table = True
         if not self.in_table:
             return
         if tag == 'tr':
@@ -43,8 +46,9 @@ class NoticeTable(HTMLParser):
             self.cells.append('')
         elif tag == 'a' and self.in_cell:
             href = attrs.get('href', '')
-            if re.fullmatch(r'/archive/recruitInfoView\.do\?dataId=\d+', href):
-                self.link = href
+            match = re.fullmatch(r"javascript:fn_apmView\('020',\s*'(\d+)'\)", href)
+            if match:
+                self.link = '/apmView.do?empmnsn=' + match.group(1)
 
     def handle_data(self, data):
         if self.in_cell and self.cells:
@@ -56,88 +60,111 @@ class NoticeTable(HTMLParser):
         if tag == 'td':
             self.in_cell = False
         elif tag == 'tr' and self.in_row:
-            if self.link and len(self.cells) == 4:
-                self.rows.append(([' '.join(c.split()) for c in self.cells], self.link))
+            if self.link and len(self.cells) == 6:
+                self.rows.append(([' '.join(c.split()) for c in self.cells[1:5]], self.link))
             self.in_row = False
         elif tag == 'table':
             self.in_table = False
 
 
 def date_value(value):
-    try:
-        return datetime.strptime(value, '%Y.%m.%d').date().isoformat()
-    except ValueError:
-        return ''
+    for fmt in ('%Y-%m-%d', '%Y.%m.%d'):
+        try:
+            return datetime.strptime(value, fmt).date().isoformat()
+        except ValueError:
+            pass
+    return ''
 
 
-def search_page(keyword, page, today):
-    form = {
-        'pageIndex': str(page), 'metaId': 'job', 'srchWord': keyword,
-        'startDate': (today - timedelta(days=45)).isoformat(),
-        'endDate': today.isoformat(), 'srchType': '', 'srchDateType': 'regiDate', 'period': ''
-    }
+@lru_cache(maxsize=2)
+def check_public_search(hour=None):
+    if hour is None:
+        return check_public_search(int(time.monotonic() // 3600))
+    robots = robotparser.RobotFileParser()
+    with request.urlopen(request.Request(BASE + '/robots.txt', headers={'User-Agent': AGENT}), timeout=8) as response:
+        robots.parse(response.read(256_000).decode('utf-8', errors='replace').splitlines())
+    if not robots.can_fetch(AGENT, LIST):
+        raise RuntimeError('Public notice search is disallowed by robots.txt')
+    return True
+
+
+def search_page(keyword, page, attempts=2):
+    form = {'menuNo': '401', 'selMenuNo': '400', 'searchJobsecode': '020',
+            'searchKeyword': keyword, 'pageIndex': str(page)}
     url = LIST + '?' + parse.urlencode(form)
     req = request.Request(url, headers={'User-Agent': AGENT, 'Accept': 'text/html'})
-    for attempt in range(2):
+    for attempt in range(attempts):
         try:
-            with request.urlopen(req, timeout=30) as response:
+            with request.urlopen(req, timeout=10) as response:
                 if response.status != 200:
                     raise RuntimeError('Unexpected response from public notice search')
                 html = response.read(2_000_000).decode('utf-8', errors='replace')
             break
         except OSError:
-            if attempt:
+            if attempt + 1 == attempts:
                 raise
             time.sleep(4)
     parser = NoticeTable()
     parser.feed(html)
-    if not parser.in_table and '<table' not in html:
+    if not parser.found_table:
         raise RuntimeError('Public notice search did not return a table')
     return parser.rows
 
 
+def collect_notices(rows, today):
+    notices = []
+    for (title, company, published, deadline), link in rows:
+        published, deadline = date_value(published), date_value(deadline)
+        if not published or not deadline or deadline < today.isoformat():
+            continue
+        if not ROLE.search(title) or EXCLUDE.search(title) or not re.search(r'채용|모집', title):
+            continue
+        city = re.search(r'([가-힣]{2,8})우체국', title)
+        notices.append({
+            'id': link.rsplit('=', 1)[1], 'title': title[:200], 'company': company[:100],
+            'location': (city.group(1) + ' 지역') if city else '지역 원문 확인',
+            'published': published, 'deadline': deadline, 'url': BASE + link
+        })
+    return notices
+
+
+def deduplicate(notices):
+    unique = {}
+    for item in sorted(notices, key=lambda x: (x['published'], int(x['id'])), reverse=True):
+        role = ROLE.search(item['title']).group(0).replace(' ', '')
+        unique.setdefault((item['company'], role, item['deadline']), item)
+    return list(unique.values())
+
+
+def search_live(keyword):
+    check_public_search()
+    today = datetime.now(KST).date()
+    return deduplicate(collect_notices(search_page(keyword, 1, attempts=1), today))
+
+
 def main():
+    socket.setdefaulttimeout(15)
     now = datetime.now(KST)
     today = now.date()
-    robots = robotparser.RobotFileParser(BASE + '/robots.txt')
-    robots.read()
-    if not robots.can_fetch(AGENT, LIST):
-        raise RuntimeError('Public notice search is disallowed by robots.txt')
+    check_public_search()
     notices = {}
     for keyword in KEYWORDS:
         # Low-volume searches of the site's public search form, with a bounded page count.
         for page in (1, 2):
-            rows = search_page(keyword, page, today)
-            for (title, company, published, deadline), link in rows:
-                published, deadline = date_value(published), date_value(deadline)
-                if not published or not deadline or deadline < today.isoformat():
-                    continue
-                if not ROLE.search(title) or EXCLUDE.search(title) or not re.search(r'채용|모집', title):
-                    continue
-                notice_id = link.rsplit('=', 1)[1]
-                city = re.search(r'([가-힣]{2,8})우체국', title)
-                item = {
-                    'id': notice_id, 'title': title[:200], 'company': company[:100],
-                    'location': (city.group(1) + ' 지역') if city else '지역 원문 확인',
-                    'published': published, 'deadline': deadline, 'url': BASE + link
-                }
-                notices[notice_id] = item
-            time.sleep(1.5)
+            rows = search_page(keyword, page)
+            for item in collect_notices(rows, today):
+                notices[item['id']] = item
+            time.sleep(2)
             if len(rows) < 10:
                 break
 
     if not notices:
         raise RuntimeError('No matching notices found; keeping the previous index')
     # A change notice supersedes an earlier notice for the same organization and deadline.
-    unique = {}
-    for item in sorted(notices.values(), key=lambda x: (x['published'], int(x['id'])), reverse=True):
-        role = ROLE.search(item['title']).group(0).replace(' ', '')
-        key = (item['company'], role, item['deadline'])
-        unique.setdefault(key, item)
     payload = {
         'checkedAt': now.isoformat(timespec='minutes'),
-        'source': '대한민국 정책브리핑 채용정보', 'policy': POLICY,
-        'jobs': sorted(unique.values(), key=lambda x: (x['published'], int(x['id'])), reverse=True)
+        'source': '인사혁신처 나라일터 채용정보',
+        'jobs': deduplicate(notices.values())
     }
     temporary = OUTPUT.with_suffix('.tmp')
     temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

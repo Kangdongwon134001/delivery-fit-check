@@ -1,7 +1,7 @@
 "use strict";
 
 const MARKET_SAVED_KEY = "aljja.saved-jobs.v1";
-const market = { jobs:[], searchJobs:[], category:"all", query:"", loaded:false, loading:false, errors:[], lastList:"home", searchRequest:0, checkedAt:"" };
+const market = { jobs:[], searchJobs:[], category:"all", query:"", loaded:false, loading:false, errors:[], lastList:"home", searchRequest:0, checkedAt:"", liveStatus:"" };
 let marketSearchTimer;
 const marketCategories = { all:"전체", delivery:"택배·배송", food:"배달", postal:"우편·집배" };
 
@@ -71,7 +71,10 @@ function marketUpdated(value) {
   if (Number.isNaN(date.getTime())) return "";
   return new Intl.DateTimeFormat("ko-KR", {timeZone:"Asia/Seoul", month:"numeric", day:"numeric"}).format(date);
 }
-function marketSource(job) { return job.source === "public" ? "정책브리핑 · 공공채용" : job.source === "coupang" ? "쿠팡 채용" : "고용24"; }
+function marketSource(job) {
+  if (job.source === "public") return job.url.includes("gojobs.go.kr") ? "나라일터 · 공공채용" : "정책브리핑 · 공공채용";
+  return job.source === "coupang" ? "쿠팡 채용" : "고용24";
+}
 function marketIllustration(job) {
   if (marketKind(job) === "postal") return "postal";
   if (/모니터링|현황|tracking|monitor/i.test(job.title)) return "monitor";
@@ -202,6 +205,7 @@ function renderMarketList() {
   const status = $("#market-status");
   status.replaceChildren();
   if (market.loading) { status.textContent = "공개 공고를 불러오는 중이에요."; return; }
+  if (market.liveStatus) status.append(document.createTextNode(market.liveStatus + " "));
   if (market.errors.length) {
     status.append(document.createTextNode("일부 공고 출처에 연결하지 못했어요. "));
     const retry = element("button", "market-retry", "다시 불러오기");
@@ -331,7 +335,7 @@ async function renderMarketDetail() {
     : "공고 내용을 불러오는 중이에요.");
   content.append(description);
   if (job.source === "work24") content.append(work24Attribution());
-  if (job.source === "public") {
+  if (job.source === "public" && job.url.includes("korea.kr")) {
     const policy = element("a", "inline-link", "정책브리핑 저작권 정책 ↗");
     policy.href = "https://www.korea.kr/guide/copyRight.do"; policy.target = "_blank"; policy.rel = "noopener noreferrer";
     content.append(policy);
@@ -344,6 +348,33 @@ async function renderMarketDetail() {
   } catch (error) { description.textContent = "본문을 불러오지 못했어요. 채용 원문 보기에서 확인해 주세요."; }
 }
 $("#market-refresh").addEventListener("click", () => loadMarketJobs(true));
+const liveSearchButton = $("#market-search-live");
+liveSearchButton.hidden = window.ALJJA_PUBLIC_SEARCH_ENABLED !== true;
+async function searchPublicMarket() {
+  const query = market.query.trim();
+  if (!/^[가-힣a-zA-Z0-9 ]{2,25}$/.test(query)) {
+    market.liveStatus = "나라일터 검색어는 2~25자로 입력해 주세요."; renderMarketList(); return;
+  }
+  clearTimeout(marketSearchTimer);
+  const request = ++market.searchRequest;
+  market.liveStatus = "나라일터에서 공고를 찾는 중이에요."; renderMarketList();
+  try {
+    const data = await fetchJson(aljjaApi("public-notices?keyword=" + encodeURIComponent(query)));
+    if (!Array.isArray(data.jobs)) throw new Error("공고 목록 형식 오류");
+    const jobs = data.jobs.map((job) => marketJob(job, "public")).filter((job) => job && isDeliveryJob(job.title));
+    if (request !== market.searchRequest) return;
+    market.searchJobs = jobs;
+    market.liveStatus = "나라일터 검색 결과 " + jobs.length.toLocaleString("ko-KR") + "개를 확인했어요.";
+  } catch (error) {
+    if (request !== market.searchRequest) return;
+    market.liveStatus = "나라일터 검색에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.";
+  }
+  renderMarketList();
+}
+liveSearchButton.addEventListener("click", searchPublicMarket);
+$("#market-query").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !liveSearchButton.hidden) { event.preventDefault(); searchPublicMarket(); }
+});
 function renderMarketRoute(view) {
   if (view === "home") { market.lastList = "home"; renderMarketList(); loadMarketJobs(); }
   if (view === "saved") { market.lastList = "saved"; renderMarketSaved(); }
@@ -352,6 +383,7 @@ function renderMarketRoute(view) {
 $("#market-query").addEventListener("input", (event) => {
   market.query = event.target.value;
   market.searchJobs = [];
+  market.liveStatus = "";
   const request = ++market.searchRequest;
   clearTimeout(marketSearchTimer);
   renderMarketList();

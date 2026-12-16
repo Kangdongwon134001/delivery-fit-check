@@ -10,8 +10,8 @@ try {
         $credential = [System.Net.NetworkCredential]::new('', $secure)
         $env:OPINET_API_KEY = $credential.Password
     }
-    if (-not $env:OPINET_API_KEY) { throw '오피넷 키를 환경변수 또는 Windows 보안 저장소에 설정해 주세요.' }
     if ($RefreshFuelSnapshot) {
+        if (-not $env:OPINET_API_KEY) { throw '유가 갱신에는 오피넷 키가 필요해요.' }
         & python (Join-Path $PSScriptRoot 'refresh-opinet.py')
     } else {
         & python (Join-Path $PSScriptRoot 'work24-server.py')

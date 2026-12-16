@@ -11,12 +11,12 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=15">
-  <script src="runtime-config.js?v=15" defer></script>
-  <script src="app.js?v=15" defer></script>
-  <script src="jobs.js?v=15" defer></script>
-  <script src="research.js?v=15" defer></script>
-  <script src="compare.js?v=15" defer></script>
+  <link rel="stylesheet" href="styles.css?v=16">
+  <script src="runtime-config.js?v=16" defer></script>
+  <script src="app.js?v=16" defer></script>
+  <script src="jobs.js?v=16" defer></script>
+  <script src="research.js?v=16" defer></script>
+  <script src="compare.js?v=16" defer></script>
 </head>
 <body>
   <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -87,6 +87,7 @@
             <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
             <label class="sr-only" for="market-query">공고 검색</label>
             <input id="market-query" type="search" maxlength="60" placeholder="지역, 회사, 업무로 검색" autocomplete="off">
+            <button id="market-search-live" type="button" hidden>나라일터에서 찾기</button>
           </div>
           <div class="market-filters" aria-label="공고 종류">
             <button type="button" data-market-category="all" aria-pressed="true">전체</button>
@@ -264,7 +265,7 @@
           <div class="page-heading"><div><h1 id="guide-title">사용 안내</h1><p>알짜에서 조건을 확인하고 기록을 저장하는 방법이에요.</p></div></div>
           <section class="surface guide-panel">
             <h2>공고 출처</h2>
-              <p>정책브리핑의 공개 채용 검색에서 기사·집배 관련 공고를 정기적으로 찾아 링크를 표시해요. 검색 기준 시각 이후 변경된 내용과 급여, 접수 일정은 원문에서 확인하세요. 민간 공고는 외부 검색 링크를 이용할 수 있어요.</p>
+              <p>나라일터의 공개 채용 검색에서 기사·집배 관련 공고를 정기적으로 찾아 링크를 표시해요. 검색 기준 시각 이후 변경된 내용과 급여, 접수 일정은 원문에서 확인하세요. 민간 공고는 외부 검색 링크를 이용할 수 있어요.</p>
             <p><a class="inline-link" href="#/jobs">출처별 공고 검색</a> · <a class="inline-link" href="https://www.work24.go.kr/" target="_blank" rel="noopener noreferrer">고용24 열기 ↗</a></p>
           </section>
           <section class="surface guide-panel">

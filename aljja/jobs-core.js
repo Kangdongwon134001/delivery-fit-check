@@ -34,6 +34,8 @@ function safeJobUrl(raw, source) {
   try {
     const url = new URL(raw);
     if (source === "public") {
+      if (url.origin === "https://www.gojobs.go.kr" && url.pathname === "/apmView.do"
+          && /^\?empmnsn=\d{1,12}$/.test(url.search) && !url.hash) return url.href;
       return url.origin === "https://www.korea.kr" && url.pathname === "/archive/recruitInfoView.do"
         && /^\?dataId=\d{1,12}$/.test(url.search) && !url.hash ? url.href : "";
     }
