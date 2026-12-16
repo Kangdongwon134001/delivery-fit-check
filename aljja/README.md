@@ -26,7 +26,9 @@ GitHub Pages의 **게시된 평균가 불러오기**는 한국석유공사 오�
 
 ## 실제 공고 조회
 
-첫 화면은 쿠팡 채용의 Greenhouse 공개 Job Board API를 조회합니다. 한국 근무지의 배송·배달 관련 제목을 골라 표시하며, 운영직도 포함됩니다. 공개 API 조회에는 별도 키가 필요 없습니다. 기사 공고는 고용24 승인 서버가 연결되면 목록에 함께 표시됩니다. 연결되지 않은 경우 첫 화면의 고용24 검색 링크를 이용할 수 있습니다. 수익 계산에 필요한 단가·물량·비용이 공고에 없으면 직접 확인해야 합니다.
+첫 화면은 정책브리핑의 공개 채용 검색 화면에서 기사·집배 직무를 정기 검색한 링크를 표시합니다. 검색은 GitHub Actions의 `update-public-notices.yml`에서 매일 두 번 실행합니다. 공고 본문은 저장하지 않습니다. 목록에는 검색 기준 시각과 마감일이 표시되며, 실제 접수 일정과 보수는 원문에서 확인합니다. GitHub Pages는 검색 프로그램을 직접 실행할 수 없어 공개된 검색 결과를 불러옵니다. 민간 공고는 사람인·잡코리아·고용24 검색 링크를 이용할 수 있습니다.
+
+검색 프로그램은 `python search-public-notices.py`로 실행합니다. 정책브리핑의 공개 검색 양식과 robots.txt를 확인하며, 결과에는 제목·기관·게시일·마감일·원문 링크만 남깁니다. [정책브리핑 저작권 정책](https://www.korea.kr/guide/copyRight.do)을 확인하세요. 검색 실패 시 이전 목록을 유지합니다. 운영·모니터링과 합격자 발표 공고는 제외합니다. 검색 대상과 페이지 수는 스크립트에서 조정할 수 있습니다.
 
 고용24는 기사 공고 검색에 더 적합하지만 승인된 이용기관의 인증키가 필요합니다. 상용직과 일용직을 나누어 조회할 수 있습니다. 오피넷 전국 평균 유가도 인증키가 필요합니다. 인증 서버가 없는 GitHub Pages에서는 고용24 조회와 유가 자동 조회가 비활성화되고, 공개 채용 조회와 수동 유류비 계산은 계속 사용할 수 있습니다.
 
@@ -71,5 +73,5 @@ HTTPS 서버를 별도로 운영할 권한과 키가 있다면 이 폴더의 `Do
 
 ## 배포 파일
 
-index.html, styles.css, app.js, jobs.js, research.js, compare.js, runtime-config.js, manifest.webmanifest, sw.js와 아이콘 파일을 같은 폴더에 배치합니다. GitHub Pages에서는 별도 빌드 없이 실행됩니다. 화면 소스를 수정한 뒤에는 `python build-market.py`로 jobs.js와 styles.css를 다시 만듭니다. 편집할 원본은 jobs-core.js, market.js, styles-core.css, market.css입니다. make-icons.py는 아이콘을 다시 만들 때 사용하는 개발용 파일입니다.
+index.html, styles.css, app.js, jobs.js, research.js, compare.js, runtime-config.js, manifest.webmanifest, sw.js, public-notices.json과 아이콘 파일을 같은 폴더에 배치합니다. GitHub Pages에서는 별도 빌드 없이 실행됩니다. 화면 소스를 수정한 뒤에는 `python build-market.py`로 jobs.js와 styles.css를 다시 만듭니다. 편집할 원본은 jobs-core.js, market.js, styles-core.css, market.css입니다. make-icons.py는 아이콘을 다시 만들 때 사용하는 개발용 파일입니다.
 

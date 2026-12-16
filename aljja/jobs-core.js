@@ -33,6 +33,10 @@ async function fetchJson(url) {
 function safeJobUrl(raw, source) {
   try {
     const url = new URL(raw);
+    if (source === "public") {
+      return url.origin === "https://www.korea.kr" && url.pathname === "/archive/recruitInfoView.do"
+        && /^\?dataId=\d{1,12}$/.test(url.search) && !url.hash ? url.href : "";
+    }
     const allowed = source === "work24" ? ["www.work24.go.kr"] :
       ["www.coupang.jobs", "coupang.jobs", "job-boards.greenhouse.io", "boards.greenhouse.io"];
     return url.protocol === "https:" && allowed.includes(url.hostname) ? url.href : "";
@@ -46,7 +50,8 @@ function greenhouseJobs(board) {
   return board.jobs.filter((job) => {
     const location = job.location && job.location.name || "";
     return /한국|대한민국|Korea|서울|경기|인천|부산|대구|광주|대전|울산|강원|제주/i.test(location)
-      && /(?:배달|배송|택배)\s*(?:기사|운전|운영|현황|모니터링)|(?:delivery|courier)\s+(?:driver|rider|operation|management)/i.test(job.title || "")
+      && /(?:배달|배송|택배)\s*(?:기사|운전원)|(?:delivery|courier)\s+(?:driver|rider)/i.test(job.title || "")
+      && !/운영|모니터링|현황|관리|전략|기획|operation|management|monitor/i.test(job.title || "")
       && Number.isSafeInteger(job.id) && safeJobUrl(job.absolute_url, "coupang");
   }).map((job) => ({
     id:String(job.id), title:job.title, company:"쿠팡 채용", location:job.location.name,
@@ -95,7 +100,7 @@ async function loadLiveJobs() {
   $("#jobs-list").replaceChildren();
   $("#jobs-status").textContent = "공고를 불러오는 중이에요.";
   $("#jobs-source-note").textContent = source === "coupang"
-    ? "쿠팡 채용의 공개 API에서 조회해요. 배송·배달 운영직이 포함되며 기사 전용 목록은 아니에요."
+    ? "쿠팡 공개 채용에서 실제 기사·운전 직무에 해당하는 제목만 골라요."
     : "승인된 고용24 API 서버에서 배송 관련 공고를 조회해요.";
   try {
     let jobs;

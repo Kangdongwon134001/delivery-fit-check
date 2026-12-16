@@ -358,7 +358,7 @@ function go(view, step) {
   else location.hash = hash;
 }
 function renderRoute() {
-  const listing = location.hash.match(/^#\/listing\/(coupang|work24)\/([a-z0-9]{1,30})$/i);
+  const listing = location.hash.match(/^#\/listing\/(coupang|work24|public)\/([a-z0-9]{1,30})$/i);
   const match = listing ? [location.hash, "listing"] : location.hash.match(/^#\/(home|saved|jobs|analysis|compare|history|guide)(?:\/([1-4]))?$/);
   const view = match ? match[1] : "home";
   let step = match && match[2] ? Number(match[2]) : 1;
@@ -645,7 +645,7 @@ window.addEventListener("beforeunload", (event) => {
   }
 });
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
-  window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js?v=14").catch(() => {}); });
+  window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js?v=15").catch(() => {}); });
 }
 if (window.matchMedia("(display-mode: standalone)").matches || navigator.standalone) $("#install-button").hidden = true;
 resetAnalysis(false);

@@ -33,6 +33,10 @@ async function fetchJson(url) {
 function safeJobUrl(raw, source) {
   try {
     const url = new URL(raw);
+    if (source === "public") {
+      return url.origin === "https://www.korea.kr" && url.pathname === "/archive/recruitInfoView.do"
+        && /^\?dataId=\d{1,12}$/.test(url.search) && !url.hash ? url.href : "";
+    }
     const allowed = source === "work24" ? ["www.work24.go.kr"] :
       ["www.coupang.jobs", "coupang.jobs", "job-boards.greenhouse.io", "boards.greenhouse.io"];
     return url.protocol === "https:" && allowed.includes(url.hostname) ? url.href : "";
@@ -46,7 +50,8 @@ function greenhouseJobs(board) {
   return board.jobs.filter((job) => {
     const location = job.location && job.location.name || "";
     return /한국|대한민국|Korea|서울|경기|인천|부산|대구|광주|대전|울산|강원|제주/i.test(location)
-      && /(?:배달|배송|택배)\s*(?:기사|운전|운영|현황|모니터링)|(?:delivery|courier)\s+(?:driver|rider|operation|management)/i.test(job.title || "")
+      && /(?:배달|배송|택배)\s*(?:기사|운전원)|(?:delivery|courier)\s+(?:driver|rider)/i.test(job.title || "")
+      && !/운영|모니터링|현황|관리|전략|기획|operation|management|monitor/i.test(job.title || "")
       && Number.isSafeInteger(job.id) && safeJobUrl(job.absolute_url, "coupang");
   }).map((job) => ({
     id:String(job.id), title:job.title, company:"쿠팡 채용", location:job.location.name,
@@ -95,7 +100,7 @@ async function loadLiveJobs() {
   $("#jobs-list").replaceChildren();
   $("#jobs-status").textContent = "공고를 불러오는 중이에요.";
   $("#jobs-source-note").textContent = source === "coupang"
-    ? "쿠팡 채용의 공개 API에서 조회해요. 배송·배달 운영직이 포함되며 기사 전용 목록은 아니에요."
+    ? "쿠팡 공개 채용에서 실제 기사·운전 직무에 해당하는 제목만 골라요."
     : "승인된 고용24 API 서버에서 배송 관련 공고를 조회해요.";
   try {
     let jobs;
@@ -222,22 +227,28 @@ activateJobsView();
 "use strict";
 
 const MARKET_SAVED_KEY = "aljja.saved-jobs.v1";
-const market = { jobs:[], searchJobs:[], category:"all", query:"", loaded:false, loading:false, errors:[], lastList:"home", searchRequest:0 };
+const market = { jobs:[], searchJobs:[], category:"all", query:"", loaded:false, loading:false, errors:[], lastList:"home", searchRequest:0, checkedAt:"" };
 let marketSearchTimer;
-const marketCategories = { all:"전체", delivery:"택배·배송", food:"배달", operations:"물류·운영" };
+const marketCategories = { all:"전체", delivery:"택배·배송", food:"배달", postal:"우편·집배" };
+
+function isDeliveryJob(title) {
+  return /집배원|소포\s*배달원|택배\s*기사|배송\s*기사|배달\s*기사|납품\s*기사|배송원|배달원|택배원|납품운전원|라이더/i.test(title)
+    && !/운영|모니터링|현황|관리자|관리직|기획|전략|합격|면접|서류전형|취소|operation|monitor|manager/i.test(title);
+}
 
 function marketJob(raw, source) {
-  if (!raw || !["coupang", "work24"].includes(source)) return null;
+  if (!raw || !["coupang", "work24", "public"].includes(source)) return null;
   const id = String(raw.id || "");
-  if (!(source === "coupang" ? /^\d{1,20}$/ : /^[a-z0-9]{5,30}$/i).test(id)) return null;
+  if (!(["coupang", "public"].includes(source) ? /^\d{1,20}$/ : /^[a-z0-9]{5,30}$/i).test(id)) return null;
   const url = safeJobUrl(raw.url, source);
   if (!url || !raw.title) return null;
   return {
     id, source, url, title:String(raw.title).slice(0, 200),
-    company:String(raw.company || (source === "coupang" ? "쿠팡 채용" : "고용24")).slice(0, 100),
+    company:String(raw.company || (source === "coupang" ? "쿠팡 채용" : source === "public" ? "정책브리핑" : "고용24")).slice(0, 100),
     location:String(raw.location || "").slice(0, 120),
     salary:String(raw.salary || "").slice(0, 100),
-    updated:String(raw.updated || "").slice(0, 40)
+    updated:String(raw.updated || raw.published || "").slice(0, 40),
+    deadline:/^\d{4}-\d{2}-\d{2}$/.test(raw.deadline || "") ? raw.deadline : ""
   };
 }
 function marketKey(job) { return job.source + "/" + job.id; }
@@ -261,6 +272,7 @@ function toggleMarketSaved(job) {
 }
 function marketKind(job) {
   const title = job.title;
+  if (/집배원|소포\s*배달원/.test(title)) return "postal";
   if (/운영|모니터링|관리자|관리담당|operation|manager|management|product/i.test(title)) return "operations";
   if (/배달|라이더|rider|food delivery/i.test(title)) return "food";
   if (/택배|배송|courier|driver|delivery/i.test(title)) return "delivery";
@@ -268,9 +280,9 @@ function marketKind(job) {
 }
 function marketMatchesCategory(job, category) {
   if (category === "all") return true;
-  if (category === "food") return /배달|라이더|이츠|food delivery|rider|eats delivery/i.test(job.title);
-  if (category === "delivery") return /택배|배송|courier|delivery driver/i.test(job.title) && marketKind(job) !== "operations";
-  return marketKind(job) === "operations";
+  if (category === "postal") return marketKind(job) === "postal";
+  if (category === "food") return marketKind(job) === "food";
+  return marketKind(job) === "delivery";
 }
 function marketLocation(value) {
   const cities = [
@@ -285,17 +297,33 @@ function marketUpdated(value) {
   if (Number.isNaN(date.getTime())) return "";
   return new Intl.DateTimeFormat("ko-KR", {timeZone:"Asia/Seoul", month:"numeric", day:"numeric"}).format(date);
 }
-function marketSource(job) { return job.source === "coupang" ? "쿠팡 채용" : "고용24"; }
+function marketSource(job) { return job.source === "public" ? "정책브리핑 · 공공채용" : job.source === "coupang" ? "쿠팡 채용" : "고용24"; }
 function marketIllustration(job) {
+  if (marketKind(job) === "postal") return "postal";
   if (/모니터링|현황|tracking|monitor/i.test(job.title)) return "monitor";
   if (/최적화|전략|기획|optimization|strategy|product/i.test(job.title)) return "planning";
   if (marketKind(job) === "operations") return "route";
   return marketKind(job);
 }
+function marketDisplayTitle(job) {
+  if (job.source !== "public") return job.title;
+  const office = job.title.match(/([가-힣]{2,8})우체국/);
+  const role = job.title.match(/농어촌\s*소포\s*배달원|상시계약집배원(?:\(실적급\))?|집배원|택배기사|배송기사|배달기사|납품기사|배송원|배달원/);
+  if (!office || !role) return job.title;
+  const contract = /기간제/.test(job.title) ? "기간제" : /공무직/.test(job.title) ? "공무직" : "";
+  return office[1] + "우체국 " + role[0].replace(/\s/g, "") + (contract ? " · " + contract : "");
+}
 
 // Original category illustrations. All SVG content is static and contains no listing data.
 function marketArt(kind) {
   const drawings = {
+    postal: `<path d="M20 65h80" stroke="#a28553" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+      <path d="M37 32h43v29H37z" fill="#e6a341" stroke="#493c27" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M44 27h37v25H44z" fill="#fff9e9" stroke="#493c27" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="m44 29 18 13 19-13m-37 22 12-10m25 10-12-10" fill="none" stroke="#a47a38" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M28 42h44v20H28z" fill="#fff0c9" stroke="#493c27" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="m28 43 22 13 22-13" fill="none" stroke="#a47a38" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M60 47h7v5h-7z" fill="#f5b94b" stroke="#493c27" stroke-width="1.5"/>`,
     delivery: `<path d="M19 64h83" stroke="#a28553" stroke-width="2" stroke-linecap="round" opacity=".55"/>
       <path d="M25 37h47v23H25z" fill="#fff9e9" stroke="#493c27" stroke-width="2.5" stroke-linejoin="round"/>
       <path d="M72 43h15l11 12v5H72z" fill="#f6b83f" stroke="#493c27" stroke-width="2.5" stroke-linejoin="round"/>
@@ -366,10 +394,10 @@ function marketCard(job) {
   const body = element("div", "market-card-body");
   const top = element("div", "market-card-meta");
   top.append(element("span", "market-source", marketSource(job)), document.createTextNode(" · " + marketLocation(job.location)));
-  const title = element("h3", "", job.title);
+  const title = element("h3", "", marketDisplayTitle(job));
   const pay = element("p", job.salary ? "market-pay" : "market-pay-unset", job.salary || "급여 원문 확인");
-  const updated = marketUpdated(job.updated);
-  if (updated) pay.append(element("span", "market-date", " · 업데이트 " + updated));
+  const updated = marketUpdated(job.deadline || job.updated);
+  if (updated) pay.append(element("span", "market-date", (job.deadline ? " · 마감 " : " · 게시 ") + updated));
   body.append(title, top, pay);
   link.append(marketArt(kind), body);
   row.append(link, marketFavoriteButton(job));
@@ -406,7 +434,7 @@ function renderMarketList() {
     retry.type = "button"; retry.addEventListener("click", () => loadMarketJobs(true)); status.append(retry);
   }
   if (!matches.length) {
-    const search = query || ({delivery:"택배기사", food:"배달 라이더", operations:"물류 운영"}[market.category] || "택배기사");
+    const search = query || ({delivery:"택배기사", food:"배달 라이더", postal:"집배원"}[market.category] || "택배기사");
     list.append(marketEmpty(query || market.category !== "all" ? "조건에 맞는 공고가 없어요" : "현재 불러온 공고가 없어요", search));
     return;
   }
@@ -421,21 +449,29 @@ async function marketWork24Jobs(keyword) {
   const data = await fetchJson(aljjaApi("work24/jobs?keyword=" + encodeURIComponent(keyword) + "&employment=1"));
   if (!Array.isArray(data.jobs)) throw new Error("공고 목록 형식 오류");
   return data.jobs.map((job) => marketJob(job, "work24"))
-    .filter((job) => job && /택배|배송|배달|라이더|물류|운송|퀵서비스/i.test(job.title));
+    .filter((job) => job && isDeliveryJob(job.title));
+}
+async function publicNoticeJobs() {
+  const local = new URL("public-notices.json", document.baseURI).href;
+  const published = location.hostname === "kangdongwon134001.github.io" && location.pathname.startsWith("/delivery-fit-check/");
+  const remote = "https://raw.githubusercontent.com/kangdongwon134001/delivery-fit-check/main/aljja/public-notices.json";
+  let data;
+  if (published) {
+    try { data = await fetchJson(remote + "?v=" + Math.floor(Date.now() / 300000)); }
+    catch (error) { data = await fetchJson(local); }
+  } else data = await fetchJson(local);
+  if (!Array.isArray(data.jobs) || !/^\d{4}-\d{2}-\d{2}T/.test(data.checkedAt || "")) throw new Error("공개 공고 목록 형식 오류");
+  market.checkedAt = data.checkedAt;
+  const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+  return data.jobs.map((job) => marketJob(job, "public"))
+    .filter((job) => job && isDeliveryJob(job.title) && job.deadline && job.deadline >= today);
 }
 async function loadMarketJobs(force = false) {
   if (market.loading || (market.loaded && !force)) { renderMarketList(); return; }
   market.loading = true; market.errors = []; renderMarketList();
-  const tasks = [
-    (async () => {
-      if (force || !jobsState.board || Date.now() - jobsState.boardTime > 300000) {
-        jobsState.board = await fetchJson(greenhouseBoard); jobsState.boardTime = Date.now();
-      }
-      return greenhouseJobs(jobsState.board).map((job) => marketJob(job, "coupang")).filter(Boolean);
-    })()
-  ];
+  const tasks = [publicNoticeJobs()];
   if (window.ALJJA_WORK24_ENABLED === true) {
-    ["배송", "배달", "물류"].forEach((keyword) => tasks.push(marketWork24Jobs(keyword)));
+    ["배송기사", "배달기사", "집배원"].forEach((keyword) => tasks.push(marketWork24Jobs(keyword)));
   }
   const results = await Promise.allSettled(tasks);
   market.errors = results.filter((result) => result.status === "rejected").map(() => true);
@@ -445,12 +481,20 @@ async function loadMarketJobs(force = false) {
   });
   market.jobs = Array.from(unique.values()).sort((a, b) => (Date.parse(b.updated) || 0) - (Date.parse(a.updated) || 0));
   market.loading = false; market.loaded = true;
+  const indexNote = $("#market-index-note");
+  if (indexNote) indexNote.textContent = market.checkedAt
+    ? "공공 공고 자동 검색 · " + market.checkedAt.replace("T", " ").slice(0, 16) + " 기준"
+    : "공공 공고 검색 결과를 불러오지 못했어요.";
   renderMarketList();
 }
 async function marketResolve(source, id) {
   const key = source + "/" + id;
   const found = market.jobs.concat(market.searchJobs, readMarketSaved()).find((job) => marketKey(job) === key);
   if (found) return found;
+  if (source === "public") {
+    const jobs = await publicNoticeJobs();
+    return jobs.find((job) => job.id === id) || null;
+  }
   if (source === "coupang") {
     const data = await fetchJson(greenhouseBoard + "/" + encodeURIComponent(id));
     return marketJob({id, title:data.title, company:"쿠팡 채용", location:data.location && data.location.name,
@@ -463,7 +507,7 @@ async function marketResolve(source, id) {
   return marketJob({...data, id, url}, source);
 }
 async function renderMarketDetail() {
-  const match = location.hash.match(/^#\/listing\/(coupang|work24)\/([a-z0-9]{1,30})$/i);
+  const match = location.hash.match(/^#\/listing\/(coupang|work24|public)\/([a-z0-9]{1,30})$/i);
   const root = $("#listing-detail");
   if (!match) return;
   const key = match[1] + "/" + match[2];
@@ -490,22 +534,42 @@ async function renderMarketDetail() {
   original.href = job.url; original.target = "_blank"; original.rel = "noopener noreferrer";
   const compare = element("button", "market-secondary", "비교함에 담기");
   compare.type = "button";
-  compare.addEventListener("click", () => {
+  compare.addEventListener("click", async () => {
     const index = !compareOccupied(0) ? 0 : 1;
+    if (job.source === "public") {
+      if (compareOccupied(index) && !await confirmAction("비교 공고를 바꿀까요?", "기존 " + (index === 0 ? "A" : "B") + " 조건이 이 공고로 바뀌어요.", "공고 담기")) return;
+      const card = cardFromValues({}, job.title.slice(0, 40));
+      card.source = job.url;
+      replaceCompareCard(index, card);
+      compareTexts[index] = ""; compareEvidence[index] = [];
+      go("compare");
+      toast("비교함에 담았어요. 원문에서 보수와 근무 조건을 확인해 주세요.");
+      return;
+    }
     importLiveJobToCompare(job, job.source, index, compare);
   });
   actions.append(original, compare);
   const content = element("section", "market-detail-content");
   content.append(element("h2", "", "공고 내용"));
-  const description = element("p", "market-description", "공고 내용을 불러오는 중이에요.");
+  const description = element("p", "market-description", job.source === "public"
+    ? "공공 채용 검색에서 찾은 공고예요. 접수 일정, 자격과 보수는 원문에서 확인해 주세요."
+      + (job.deadline ? " 마감일은 " + job.deadline + "이에요." : "")
+    : "공고 내용을 불러오는 중이에요.");
   content.append(description);
   if (job.source === "work24") content.append(work24Attribution());
+  if (job.source === "public") {
+    const policy = element("a", "inline-link", "정책브리핑 저작권 정책 ↗");
+    policy.href = "https://www.korea.kr/guide/copyRight.do"; policy.target = "_blank"; policy.rel = "noopener noreferrer";
+    content.append(policy);
+  }
   root.replaceChildren(back, hero, info, actions, content);
+  if (job.source === "public") return;
   try {
     const text = await fetchLiveJobDescription(job, job.source);
     description.textContent = text;
   } catch (error) { description.textContent = "본문을 불러오지 못했어요. 채용 원문 보기에서 확인해 주세요."; }
 }
+$("#market-refresh").addEventListener("click", () => loadMarketJobs(true));
 function renderMarketRoute(view) {
   if (view === "home") { market.lastList = "home"; renderMarketList(); loadMarketJobs(); }
   if (view === "saved") { market.lastList = "saved"; renderMarketSaved(); }
