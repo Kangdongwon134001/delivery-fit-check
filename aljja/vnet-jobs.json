@@ -1,7 +1,7 @@
 {
   "source": "제대군인지원센터",
   "sourceUrl": "https://sinam.mpva.go.kr/mpva/contents.do?key=23",
-  "checkedAt": "2026-12-17T16:42+09:00",
+  "checkedAt": "2026-12-18T00:20+09:00",
   "jobs": [
     {
       "id": "427700",
@@ -52,16 +52,6 @@
       "updated": "2026-12-07",
       "deadline": "2026-12-18",
       "url": "https://vnet.go.kr/empn/EmpnInf002.do?idx=426518"
-    },
-    {
-      "id": "426333",
-      "title": "기능계 직원(배송 납품운전원)/ 인천 제물포구 ~12.18 (17시)",
-      "company": "경인서부수산업협동조합",
-      "location": "인천",
-      "salary": "",
-      "updated": "2026-12-03",
-      "deadline": "2026-12-17",
-      "url": "https://vnet.go.kr/empn/EmpnInf002.do?idx=426333"
     }
   ]
 }
