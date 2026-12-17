@@ -1,8 +1,8 @@
 {
-  "checkedAt": "2026-12-17T18:47+09:00",
+  "checkedAt": "2026-12-18T01:30+09:00",
   "source": "인사혁신처 나라일터 채용정보",
   "complete": true,
-  "lastCompleteAt": "2026-12-17T18:47+09:00",
+  "lastCompleteAt": "2026-12-18T01:30+09:00",
   "jobs": [
     {
       "id": "402383",
@@ -13,7 +13,7 @@
       "published": "2026-12-17",
       "deadline": "2026-12-24",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402383",
-      "seenAt": "2026-12-17T18:47+09:00",
+      "seenAt": "2026-12-18T01:30+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-17T18:47+09:00"
     },
@@ -26,7 +26,7 @@
       "published": "2026-12-16",
       "deadline": "2026-12-24",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402294",
-      "seenAt": "2026-12-17T18:47+09:00",
+      "seenAt": "2026-12-18T01:30+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     },
@@ -39,7 +39,7 @@
       "published": "2026-12-16",
       "deadline": "2026-12-22",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402263",
-      "seenAt": "2026-12-17T18:47+09:00",
+      "seenAt": "2026-12-18T01:30+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     },
@@ -52,7 +52,7 @@
       "published": "2026-12-15",
       "deadline": "2026-12-22",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402215",
-      "seenAt": "2026-12-17T18:47+09:00",
+      "seenAt": "2026-12-18T01:30+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     },
@@ -65,7 +65,7 @@
       "published": "2026-12-15",
       "deadline": "2026-12-22",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402207",
-      "seenAt": "2026-12-17T18:47+09:00",
+      "seenAt": "2026-12-18T01:30+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     },
@@ -78,7 +78,7 @@
       "published": "2026-12-14",
       "deadline": "2026-12-21",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402115",
-      "seenAt": "2026-12-17T18:47+09:00",
+      "seenAt": "2026-12-18T01:30+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     },
@@ -91,7 +91,7 @@
       "published": "2026-12-14",
       "deadline": "2026-12-22",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402083",
-      "seenAt": "2026-12-17T18:47+09:00",
+      "seenAt": "2026-12-18T01:30+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     },
@@ -104,7 +104,7 @@
       "published": "2026-12-14",
       "deadline": "2026-12-23",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402037",
-      "seenAt": "2026-12-17T18:47+09:00",
+      "seenAt": "2026-12-18T01:30+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     },
@@ -117,7 +117,7 @@
       "published": "2026-12-14",
       "deadline": "2026-12-23",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402021",
-      "seenAt": "2026-12-17T18:47+09:00",
+      "seenAt": "2026-12-18T01:30+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     },
@@ -130,7 +130,7 @@
       "published": "2026-12-14",
       "deadline": "2026-12-21",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401725",
-      "seenAt": "2026-12-17T18:47+09:00",
+      "seenAt": "2026-12-18T01:30+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     },
@@ -143,59 +143,7 @@
       "published": "2026-12-11",
       "deadline": "2026-12-18",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401918",
-      "seenAt": "2026-12-17T18:47+09:00",
-      "stale": false,
-      "locationCheckedAt": "2026-12-17T01:48+09:00"
-    },
-    {
-      "id": "401829",
-      "title": "2026년 제3회 공주우체국 공무직 상시계약집배원 채용 공고",
-      "company": "과학기술정보통신부 우정사업본부 충청지방우정청 공주우체국",
-      "location": "충청남도 공주시",
-      "locationSource": "notice",
-      "published": "2026-12-10",
-      "deadline": "2026-12-17",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401829",
-      "seenAt": "2026-12-17T18:47+09:00",
-      "stale": false,
-      "locationCheckedAt": "2026-12-17T01:48+09:00"
-    },
-    {
-      "id": "401824",
-      "title": "2026년 제2회 공주우체국 공무직 농어촌소포배달원 채용 공고",
-      "company": "과학기술정보통신부 우정사업본부 충청지방우정청 공주우체국",
-      "location": "충청남도 공주시",
-      "locationSource": "notice",
-      "published": "2026-12-10",
-      "deadline": "2026-12-17",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401824",
-      "seenAt": "2026-12-17T18:47+09:00",
-      "stale": false,
-      "locationCheckedAt": "2026-12-17T01:48+09:00"
-    },
-    {
-      "id": "401814",
-      "title": "2026년 제9회 인천우체국 주관 기간제근로자(상시계약집배원)채용 공고(인천운남동우체국)",
-      "company": "과학기술정보통신부 우정사업본부 경인지방우정청 인천우체국",
-      "location": "인천광역시 영종구",
-      "locationSource": "notice",
-      "published": "2026-12-10",
-      "deadline": "2026-12-17",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401814",
-      "seenAt": "2026-12-17T18:47+09:00",
-      "stale": false,
-      "locationCheckedAt": "2026-12-17T01:48+09:00"
-    },
-    {
-      "id": "401731",
-      "title": "2026년도 제2회 금산우체국 상시계약집배원(농어촌소포배달원) 채용 공고",
-      "company": "과학기술정보통신부 우정사업본부 충청지방우정청 금산우체국",
-      "location": "충청남도 금산군",
-      "locationSource": "notice",
-      "published": "2026-12-10",
-      "deadline": "2026-12-17",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401731",
-      "seenAt": "2026-12-17T18:47+09:00",
+      "seenAt": "2026-12-18T01:30+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-17T01:48+09:00"
     }
