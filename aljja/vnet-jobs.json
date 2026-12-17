@@ -1,8 +1,18 @@
 {
   "source": "제대군인지원센터",
   "sourceUrl": "https://sinam.mpva.go.kr/mpva/contents.do?key=23",
-  "checkedAt": "2026-12-17T10:00+09:00",
+  "checkedAt": "2026-12-17T16:42+09:00",
   "jobs": [
+    {
+      "id": "427700",
+      "title": "[파주시] 보성문화사 배송기사 채용 / ~12.24.(채용 시 조기마감)",
+      "company": "보성문화사",
+      "location": "경기",
+      "salary": "",
+      "updated": "2026-12-17",
+      "deadline": "2026-12-24",
+      "url": "https://vnet.go.kr/empn/EmpnInf002.do?idx=427700"
+    },
     {
       "id": "427474",
       "title": "[포천시] (주)예스피피 배송직원 모집/~채용시까지(채용시 조기 마감 가능)",
