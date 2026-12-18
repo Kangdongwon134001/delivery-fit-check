@@ -1,7 +1,7 @@
 {
-  "checkedAt": "2026-12-18T01:30+09:00",
+  "checkedAt": "2026-12-18T09:30+09:00",
   "source": "인사혁신처 나라일터 채용정보",
-  "complete": true,
+  "complete": false,
   "lastCompleteAt": "2026-12-18T01:30+09:00",
   "jobs": [
     {
@@ -13,7 +13,7 @@
       "published": "2026-12-17",
       "deadline": "2026-12-24",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402383",
-      "seenAt": "2026-12-18T01:30+09:00",
+      "seenAt": "2026-12-18T09:30+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-17T18:47+09:00"
     },
@@ -26,9 +26,9 @@
       "published": "2026-12-16",
       "deadline": "2026-12-24",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402294",
-      "seenAt": "2026-12-18T01:30+09:00",
+      "seenAt": "2026-12-18T09:30+09:00",
       "stale": false,
-      "locationCheckedAt": "2026-12-17T01:48+09:00"
+      "locationCheckedAt": "2026-12-18T09:30+09:00"
     },
     {
       "id": "402263",
@@ -39,9 +39,9 @@
       "published": "2026-12-16",
       "deadline": "2026-12-22",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402263",
-      "seenAt": "2026-12-18T01:30+09:00",
+      "seenAt": "2026-12-18T09:30+09:00",
       "stale": false,
-      "locationCheckedAt": "2026-12-17T01:48+09:00"
+      "locationCheckedAt": "2026-12-18T09:30+09:00"
     },
     {
       "id": "402215",
@@ -52,9 +52,9 @@
       "published": "2026-12-15",
       "deadline": "2026-12-22",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402215",
-      "seenAt": "2026-12-18T01:30+09:00",
+      "seenAt": "2026-12-18T09:30+09:00",
       "stale": false,
-      "locationCheckedAt": "2026-12-17T01:48+09:00"
+      "locationCheckedAt": "2026-12-18T09:30+09:00"
     },
     {
       "id": "402207",
@@ -65,9 +65,9 @@
       "published": "2026-12-15",
       "deadline": "2026-12-22",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402207",
-      "seenAt": "2026-12-18T01:30+09:00",
+      "seenAt": "2026-12-18T09:30+09:00",
       "stale": false,
-      "locationCheckedAt": "2026-12-17T01:48+09:00"
+      "locationCheckedAt": "2026-12-18T09:30+09:00"
     },
     {
       "id": "402115",
@@ -78,9 +78,9 @@
       "published": "2026-12-14",
       "deadline": "2026-12-21",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402115",
-      "seenAt": "2026-12-18T01:30+09:00",
+      "seenAt": "2026-12-18T09:30+09:00",
       "stale": false,
-      "locationCheckedAt": "2026-12-17T01:48+09:00"
+      "locationCheckedAt": "2026-12-18T09:30+09:00"
     },
     {
       "id": "402083",
@@ -91,9 +91,9 @@
       "published": "2026-12-14",
       "deadline": "2026-12-22",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402083",
-      "seenAt": "2026-12-18T01:30+09:00",
+      "seenAt": "2026-12-18T09:30+09:00",
       "stale": false,
-      "locationCheckedAt": "2026-12-17T01:48+09:00"
+      "locationCheckedAt": "2026-12-18T09:30+09:00"
     },
     {
       "id": "402037",
@@ -104,9 +104,9 @@
       "published": "2026-12-14",
       "deadline": "2026-12-23",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402037",
-      "seenAt": "2026-12-18T01:30+09:00",
+      "seenAt": "2026-12-18T09:30+09:00",
       "stale": false,
-      "locationCheckedAt": "2026-12-17T01:48+09:00"
+      "locationCheckedAt": "2026-12-18T09:30+09:00"
     },
     {
       "id": "402021",
@@ -117,9 +117,9 @@
       "published": "2026-12-14",
       "deadline": "2026-12-23",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402021",
-      "seenAt": "2026-12-18T01:30+09:00",
+      "seenAt": "2026-12-18T09:30+09:00",
       "stale": false,
-      "locationCheckedAt": "2026-12-17T01:48+09:00"
+      "locationCheckedAt": "2026-12-18T09:30+09:00"
     },
     {
       "id": "401725",
@@ -130,9 +130,9 @@
       "published": "2026-12-14",
       "deadline": "2026-12-21",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401725",
-      "seenAt": "2026-12-18T01:30+09:00",
+      "seenAt": "2026-12-18T09:30+09:00",
       "stale": false,
-      "locationCheckedAt": "2026-12-17T01:48+09:00"
+      "locationCheckedAt": "2026-12-18T09:30+09:00"
     },
     {
       "id": "401918",
@@ -143,9 +143,9 @@
       "published": "2026-12-11",
       "deadline": "2026-12-18",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=401918",
-      "seenAt": "2026-12-18T01:30+09:00",
+      "seenAt": "2026-12-18T09:30+09:00",
       "stale": false,
-      "locationCheckedAt": "2026-12-17T01:48+09:00"
+      "locationCheckedAt": "2026-12-18T09:30+09:00"
     }
   ]
 }
