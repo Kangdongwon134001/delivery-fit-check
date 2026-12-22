@@ -1,9 +1,22 @@
 {
-  "checkedAt": "2026-12-22T23:57+09:00",
+  "checkedAt": "2026-12-23T05:50+09:00",
   "source": "인사혁신처 나라일터 채용정보",
-  "complete": true,
+  "complete": false,
   "lastCompleteAt": "2026-12-22T23:57+09:00",
   "jobs": [
+    {
+      "id": "402760",
+      "title": "2026년 제10회 광양우체국 상시계약집배원 채용 공고",
+      "company": "과학기술정보통신부 우정사업본부 전남지방우정청 광양우체국",
+      "location": "전남광주통합특별시 광양시",
+      "locationSource": "notice",
+      "published": "2026-12-23",
+      "deadline": "2026-12-31",
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402760",
+      "seenAt": "2026-12-23T05:50+09:00",
+      "stale": false,
+      "locationCheckedAt": "2026-12-23T05:50+09:00"
+    },
     {
       "id": "402764",
       "title": "2026년 제5회 해남우체국 공무직 농어촌소포배달원 채용",
@@ -13,7 +26,7 @@
       "published": "2026-12-22",
       "deadline": "2026-12-30",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402764",
-      "seenAt": "2026-12-22T23:57+09:00",
+      "seenAt": "2026-12-23T05:50+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-22T23:57+09:00"
     },
@@ -26,7 +39,7 @@
       "published": "2026-12-22",
       "deadline": "2026-12-30",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402729",
-      "seenAt": "2026-12-22T23:57+09:00",
+      "seenAt": "2026-12-23T05:50+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-22T15:39+09:00"
     },
@@ -39,7 +52,7 @@
       "published": "2026-12-22",
       "deadline": "2026-12-29",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402728",
-      "seenAt": "2026-12-22T23:57+09:00",
+      "seenAt": "2026-12-23T05:50+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-22T15:39+09:00"
     },
@@ -52,7 +65,7 @@
       "published": "2026-12-22",
       "deadline": "2026-12-30",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402685",
-      "seenAt": "2026-12-22T23:57+09:00",
+      "seenAt": "2026-12-23T05:50+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-22T15:39+09:00"
     },
@@ -65,9 +78,9 @@
       "published": "2026-12-21",
       "deadline": "2026-12-28",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402654",
-      "seenAt": "2026-12-22T23:57+09:00",
+      "seenAt": "2026-12-23T05:50+09:00",
       "stale": false,
-      "locationCheckedAt": "2026-12-22T01:53+09:00"
+      "locationCheckedAt": "2026-12-23T05:50+09:00"
     },
     {
       "id": "402592",
@@ -78,7 +91,7 @@
       "published": "2026-12-21",
       "deadline": "2027-01-08",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402592",
-      "seenAt": "2026-12-22T23:57+09:00",
+      "seenAt": "2026-12-23T05:50+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-22T23:57+09:00"
     },
@@ -91,7 +104,7 @@
       "published": "2026-12-21",
       "deadline": "2026-12-28",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402585",
-      "seenAt": "2026-12-22T23:57+09:00",
+      "seenAt": "2026-12-23T05:50+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-22T23:57+09:00"
     },
@@ -104,7 +117,7 @@
       "published": "2026-12-21",
       "deadline": "2026-12-28",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402582",
-      "seenAt": "2026-12-22T23:57+09:00",
+      "seenAt": "2026-12-23T05:50+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-22T23:57+09:00"
     },
@@ -117,7 +130,7 @@
       "published": "2026-12-18",
       "deadline": "2026-12-23",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402519",
-      "seenAt": "2026-12-22T23:57+09:00",
+      "seenAt": "2026-12-23T05:50+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-22T08:33+09:00"
     },
@@ -130,7 +143,7 @@
       "published": "2026-12-18",
       "deadline": "2026-12-28",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=304709",
-      "seenAt": "2026-12-22T23:57+09:00",
+      "seenAt": "2026-12-23T05:50+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-22T08:33+09:00"
     },
@@ -143,7 +156,7 @@
       "published": "2026-12-17",
       "deadline": "2026-12-24",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402383",
-      "seenAt": "2026-12-22T23:57+09:00",
+      "seenAt": "2026-12-23T05:50+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-22T08:33+09:00"
     },
@@ -156,46 +169,7 @@
       "published": "2026-12-16",
       "deadline": "2026-12-24",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402294",
-      "seenAt": "2026-12-22T23:57+09:00",
-      "stale": false,
-      "locationCheckedAt": "2026-12-22T23:57+09:00"
-    },
-    {
-      "id": "402263",
-      "title": "2026년 제13회 아산우체국 공무직 상시계약집배원(실적급) 채용시험 공고",
-      "company": "과학기술정보통신부 우정사업본부 충청지방우정청 아산우체국",
-      "location": "충청남도 아산시",
-      "locationSource": "notice",
-      "published": "2026-12-16",
-      "deadline": "2026-12-22",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402263",
-      "seenAt": "2026-12-22T23:57+09:00",
-      "stale": false,
-      "locationCheckedAt": "2026-12-22T23:57+09:00"
-    },
-    {
-      "id": "402215",
-      "title": "2026년 제5회 포천우체국 주관 공무직 농어촌소포배달원 채용 공고",
-      "company": "과학기술정보통신부 우정사업본부 경인지방우정청 포천우체국",
-      "location": "경기도 포천시",
-      "locationSource": "notice",
-      "published": "2026-12-15",
-      "deadline": "2026-12-22",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402215",
-      "seenAt": "2026-12-22T23:57+09:00",
-      "stale": false,
-      "locationCheckedAt": "2026-12-22T23:57+09:00"
-    },
-    {
-      "id": "402083",
-      "title": "2026년 제3회 평창우체국 농어촌소포배달원(공무직) 채용 공고",
-      "company": "과학기술정보통신부 우정사업본부 강원지방우정청 평창우체국",
-      "location": "강원특별자치도 평창군",
-      "locationSource": "notice",
-      "published": "2026-12-14",
-      "deadline": "2026-12-22",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402083",
-      "seenAt": "2026-12-22T23:57+09:00",
+      "seenAt": "2026-12-23T05:50+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-22T23:57+09:00"
     }
