@@ -1,7 +1,7 @@
 {
   "source": "제대군인지원센터",
   "sourceUrl": "https://sinam.mpva.go.kr/mpva/contents.do?key=23",
-  "checkedAt": "2026-12-22T18:28+09:00",
+  "checkedAt": "2026-12-23T02:09+09:00",
   "jobs": [
     {
       "id": "427700",
@@ -22,16 +22,6 @@
       "updated": "2026-12-15",
       "deadline": "2026-12-24",
       "url": "https://vnet.go.kr/empn/EmpnInf002.do?idx=427474"
-    },
-    {
-      "id": "427470",
-      "title": "[포천시] (주)대명폴리텍 물류 및 배송사원 채용 / ~채용시까지(채용시조기 마감 가능)",
-      "company": "(주)대명폴리텍",
-      "location": "경기",
-      "salary": "월280~350만원",
-      "updated": "2026-12-15",
-      "deadline": "2026-12-22",
-      "url": "https://vnet.go.kr/empn/EmpnInf002.do?idx=427470"
     },
     {
       "id": "426868",
