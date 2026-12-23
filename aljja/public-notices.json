@@ -1,9 +1,35 @@
 {
-  "checkedAt": "2026-12-23T10:20+09:00",
+  "checkedAt": "2026-12-24T01:34+09:00",
   "source": "인사혁신처 나라일터 채용정보",
   "complete": false,
   "lastCompleteAt": "2026-12-22T23:57+09:00",
   "jobs": [
+    {
+      "id": "402862",
+      "title": "2026년 제 12회 서천우체국 상시계약집배원 채용 공고",
+      "company": "과학기술정보통신부 우정사업본부 충청지방우정청 서천우체국",
+      "location": "충청남도 서천군",
+      "locationSource": "notice",
+      "published": "2026-12-24",
+      "deadline": "2026-12-31",
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402862",
+      "seenAt": "2026-12-24T01:34+09:00",
+      "stale": false,
+      "locationCheckedAt": "2026-12-24T01:34+09:00"
+    },
+    {
+      "id": "402830",
+      "title": "2026년 제3회 서산우체국 공무직 상시계약집배원 채용 공고",
+      "company": "과학기술정보통신부 우정사업본부 충청지방우정청 서산우체국",
+      "location": "충청남도 서산시",
+      "locationSource": "notice",
+      "published": "2026-12-23",
+      "deadline": "2026-12-30",
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402830",
+      "seenAt": "2026-12-24T01:34+09:00",
+      "stale": false,
+      "locationCheckedAt": "2026-12-24T01:34+09:00"
+    },
     {
       "id": "402760",
       "title": "2026년 제10회 광양우체국 상시계약집배원 채용 공고",
@@ -13,7 +39,7 @@
       "published": "2026-12-23",
       "deadline": "2026-12-31",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402760",
-      "seenAt": "2026-12-23T10:20+09:00",
+      "seenAt": "2026-12-24T01:34+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-23T05:50+09:00"
     },
@@ -26,9 +52,9 @@
       "published": "2026-12-22",
       "deadline": "2026-12-30",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402764",
-      "seenAt": "2026-12-23T10:20+09:00",
+      "seenAt": "2026-12-24T01:34+09:00",
       "stale": false,
-      "locationCheckedAt": "2026-12-22T23:57+09:00"
+      "locationCheckedAt": "2026-12-24T01:34+09:00"
     },
     {
       "id": "402729",
@@ -39,9 +65,9 @@
       "published": "2026-12-22",
       "deadline": "2026-12-30",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402729",
-      "seenAt": "2026-12-23T10:20+09:00",
+      "seenAt": "2026-12-24T01:34+09:00",
       "stale": false,
-      "locationCheckedAt": "2026-12-22T15:39+09:00"
+      "locationCheckedAt": "2026-12-24T01:34+09:00"
     },
     {
       "id": "402728",
@@ -52,9 +78,9 @@
       "published": "2026-12-22",
       "deadline": "2026-12-29",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402728",
-      "seenAt": "2026-12-23T10:20+09:00",
+      "seenAt": "2026-12-24T01:34+09:00",
       "stale": false,
-      "locationCheckedAt": "2026-12-22T15:39+09:00"
+      "locationCheckedAt": "2026-12-24T01:34+09:00"
     },
     {
       "id": "402685",
@@ -65,9 +91,9 @@
       "published": "2026-12-22",
       "deadline": "2026-12-30",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402685",
-      "seenAt": "2026-12-23T10:20+09:00",
+      "seenAt": "2026-12-24T01:34+09:00",
       "stale": false,
-      "locationCheckedAt": "2026-12-22T15:39+09:00"
+      "locationCheckedAt": "2026-12-24T01:34+09:00"
     },
     {
       "id": "402654",
@@ -78,7 +104,7 @@
       "published": "2026-12-21",
       "deadline": "2026-12-28",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402654",
-      "seenAt": "2026-12-23T10:20+09:00",
+      "seenAt": "2026-12-24T01:34+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-23T05:50+09:00"
     },
@@ -91,9 +117,9 @@
       "published": "2026-12-21",
       "deadline": "2027-01-08",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402592",
-      "seenAt": "2026-12-23T10:20+09:00",
+      "seenAt": "2026-12-24T01:34+09:00",
       "stale": false,
-      "locationCheckedAt": "2026-12-22T23:57+09:00"
+      "locationCheckedAt": "2026-12-24T01:34+09:00"
     },
     {
       "id": "402585",
@@ -104,9 +130,9 @@
       "published": "2026-12-21",
       "deadline": "2026-12-28",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402585",
-      "seenAt": "2026-12-23T10:20+09:00",
+      "seenAt": "2026-12-24T01:34+09:00",
       "stale": false,
-      "locationCheckedAt": "2026-12-22T23:57+09:00"
+      "locationCheckedAt": "2026-12-24T01:34+09:00"
     },
     {
       "id": "402582",
@@ -117,22 +143,9 @@
       "published": "2026-12-21",
       "deadline": "2026-12-28",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402582",
-      "seenAt": "2026-12-23T05:50+09:00",
-      "stale": true,
-      "locationCheckedAt": "2026-12-22T23:57+09:00"
-    },
-    {
-      "id": "402519",
-      "title": "2026년 제2회 기간제 상시계약집배원 채용 공고문 정정 ( 채용인원/근무기간 정정)",
-      "company": "과학기술정보통신부 우정사업본부 경인지방우정청 오산우체국",
-      "location": "경기도 오산시",
-      "locationSource": "notice",
-      "published": "2026-12-18",
-      "deadline": "2026-12-23",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402519",
-      "seenAt": "2026-12-23T05:50+09:00",
-      "stale": true,
-      "locationCheckedAt": "2026-12-22T08:33+09:00"
+      "seenAt": "2026-12-24T01:34+09:00",
+      "stale": false,
+      "locationCheckedAt": "2026-12-24T01:34+09:00"
     },
     {
       "id": "304709",
@@ -143,9 +156,9 @@
       "published": "2026-12-18",
       "deadline": "2026-12-28",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=304709",
-      "seenAt": "2026-12-23T05:50+09:00",
-      "stale": true,
-      "locationCheckedAt": "2026-12-22T08:33+09:00"
+      "seenAt": "2026-12-24T01:34+09:00",
+      "stale": false,
+      "locationCheckedAt": "2026-12-24T01:34+09:00"
     },
     {
       "id": "402383",
@@ -156,9 +169,9 @@
       "published": "2026-12-17",
       "deadline": "2026-12-24",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402383",
-      "seenAt": "2026-12-23T05:50+09:00",
-      "stale": true,
-      "locationCheckedAt": "2026-12-22T08:33+09:00"
+      "seenAt": "2026-12-24T01:34+09:00",
+      "stale": false,
+      "locationCheckedAt": "2026-12-24T01:34+09:00"
     },
     {
       "id": "402294",
@@ -169,9 +182,9 @@
       "published": "2026-12-16",
       "deadline": "2026-12-24",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402294",
-      "seenAt": "2026-12-23T05:50+09:00",
-      "stale": true,
-      "locationCheckedAt": "2026-12-22T23:57+09:00"
+      "seenAt": "2026-12-24T01:34+09:00",
+      "stale": false,
+      "locationCheckedAt": "2026-12-24T01:34+09:00"
     }
   ]
 }
