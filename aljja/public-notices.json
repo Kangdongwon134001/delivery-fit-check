@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-23T05:50+09:00",
+  "checkedAt": "2026-12-23T10:20+09:00",
   "source": "인사혁신처 나라일터 채용정보",
   "complete": false,
   "lastCompleteAt": "2026-12-22T23:57+09:00",
@@ -13,7 +13,7 @@
       "published": "2026-12-23",
       "deadline": "2026-12-31",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402760",
-      "seenAt": "2026-12-23T05:50+09:00",
+      "seenAt": "2026-12-23T10:20+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-23T05:50+09:00"
     },
@@ -26,7 +26,7 @@
       "published": "2026-12-22",
       "deadline": "2026-12-30",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402764",
-      "seenAt": "2026-12-23T05:50+09:00",
+      "seenAt": "2026-12-23T10:20+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-22T23:57+09:00"
     },
@@ -39,7 +39,7 @@
       "published": "2026-12-22",
       "deadline": "2026-12-30",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402729",
-      "seenAt": "2026-12-23T05:50+09:00",
+      "seenAt": "2026-12-23T10:20+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-22T15:39+09:00"
     },
@@ -52,7 +52,7 @@
       "published": "2026-12-22",
       "deadline": "2026-12-29",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402728",
-      "seenAt": "2026-12-23T05:50+09:00",
+      "seenAt": "2026-12-23T10:20+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-22T15:39+09:00"
     },
@@ -65,7 +65,7 @@
       "published": "2026-12-22",
       "deadline": "2026-12-30",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402685",
-      "seenAt": "2026-12-23T05:50+09:00",
+      "seenAt": "2026-12-23T10:20+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-22T15:39+09:00"
     },
@@ -78,7 +78,7 @@
       "published": "2026-12-21",
       "deadline": "2026-12-28",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402654",
-      "seenAt": "2026-12-23T05:50+09:00",
+      "seenAt": "2026-12-23T10:20+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-23T05:50+09:00"
     },
@@ -91,7 +91,7 @@
       "published": "2026-12-21",
       "deadline": "2027-01-08",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402592",
-      "seenAt": "2026-12-23T05:50+09:00",
+      "seenAt": "2026-12-23T10:20+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-22T23:57+09:00"
     },
@@ -104,7 +104,7 @@
       "published": "2026-12-21",
       "deadline": "2026-12-28",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402585",
-      "seenAt": "2026-12-23T05:50+09:00",
+      "seenAt": "2026-12-23T10:20+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-22T23:57+09:00"
     },
@@ -118,7 +118,7 @@
       "deadline": "2026-12-28",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402582",
       "seenAt": "2026-12-23T05:50+09:00",
-      "stale": false,
+      "stale": true,
       "locationCheckedAt": "2026-12-22T23:57+09:00"
     },
     {
@@ -131,7 +131,7 @@
       "deadline": "2026-12-23",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402519",
       "seenAt": "2026-12-23T05:50+09:00",
-      "stale": false,
+      "stale": true,
       "locationCheckedAt": "2026-12-22T08:33+09:00"
     },
     {
@@ -144,7 +144,7 @@
       "deadline": "2026-12-28",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=304709",
       "seenAt": "2026-12-23T05:50+09:00",
-      "stale": false,
+      "stale": true,
       "locationCheckedAt": "2026-12-22T08:33+09:00"
     },
     {
@@ -157,7 +157,7 @@
       "deadline": "2026-12-24",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402383",
       "seenAt": "2026-12-23T05:50+09:00",
-      "stale": false,
+      "stale": true,
       "locationCheckedAt": "2026-12-22T08:33+09:00"
     },
     {
@@ -170,7 +170,7 @@
       "deadline": "2026-12-24",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402294",
       "seenAt": "2026-12-23T05:50+09:00",
-      "stale": false,
+      "stale": true,
       "locationCheckedAt": "2026-12-22T23:57+09:00"
     }
   ]
