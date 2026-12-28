@@ -1,9 +1,61 @@
 {
-  "checkedAt": "2026-12-28T08:48+09:00",
+  "checkedAt": "2026-12-29T01:42+09:00",
   "source": "인사혁신처 나라일터 채용정보",
   "complete": true,
-  "lastCompleteAt": "2026-12-28T08:48+09:00",
+  "lastCompleteAt": "2026-12-29T01:42+09:00",
   "jobs": [
+    {
+      "id": "403223",
+      "title": "2026년 제17회 경기광주우체국 상시계약집배원 채용 공고",
+      "company": "과학기술정보통신부 우정사업본부 경인지방우정청 경기광주우체국",
+      "location": "경기도 광주시",
+      "locationSource": "notice",
+      "published": "2026-12-28",
+      "deadline": "2027-01-08",
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403223",
+      "seenAt": "2026-12-29T01:42+09:00",
+      "stale": false,
+      "locationCheckedAt": "2026-12-29T01:42+09:00"
+    },
+    {
+      "id": "403210",
+      "title": "2026년도 제3회 예천우체국 상시계약집배원(농어촌소포배달원) 채용 공고",
+      "company": "과학기술정보통신부 우정사업본부 경북지방우정청 예천우체국",
+      "location": "경상북도 예천군",
+      "locationSource": "notice",
+      "published": "2026-12-28",
+      "deadline": "2027-01-04",
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403210",
+      "seenAt": "2026-12-29T01:42+09:00",
+      "stale": false,
+      "locationCheckedAt": "2026-12-29T01:42+09:00"
+    },
+    {
+      "id": "403154",
+      "title": "2026년 제5회 청양우체국 기간제(3개월) 상시계약집배원 채용 재공고",
+      "company": "과학기술정보통신부 우정사업본부 충청지방우정청 청양우체국",
+      "location": "충청남도 청양군",
+      "locationSource": "notice",
+      "published": "2026-12-28",
+      "deadline": "2027-01-06",
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403154",
+      "seenAt": "2026-12-29T01:42+09:00",
+      "stale": false,
+      "locationCheckedAt": "2026-12-29T01:42+09:00"
+    },
+    {
+      "id": "403104",
+      "title": "2026년 제14회 아산우체국 기간제 상시계약집배원 채용 공고",
+      "company": "과학기술정보통신부 우정사업본부 충청지방우정청 아산우체국",
+      "location": "충청남도 아산시",
+      "locationSource": "notice",
+      "published": "2026-12-28",
+      "deadline": "2027-01-05",
+      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403104",
+      "seenAt": "2026-12-29T01:42+09:00",
+      "stale": false,
+      "locationCheckedAt": "2026-12-29T01:42+09:00"
+    },
     {
       "id": "403039",
       "title": "2026년도 제3회 서대전우체국 상시계약집배원(기간제) 채용공고",
@@ -13,7 +65,7 @@
       "published": "2026-12-28",
       "deadline": "2027-01-04",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403039",
-      "seenAt": "2026-12-28T08:48+09:00",
+      "seenAt": "2026-12-29T01:42+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-28T04:41+09:00"
     },
@@ -26,7 +78,7 @@
       "published": "2026-12-24",
       "deadline": "2026-12-31",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403038",
-      "seenAt": "2026-12-28T08:48+09:00",
+      "seenAt": "2026-12-29T01:42+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-28T04:41+09:00"
     },
@@ -39,7 +91,7 @@
       "published": "2026-12-24",
       "deadline": "2026-12-31",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402862",
-      "seenAt": "2026-12-28T08:48+09:00",
+      "seenAt": "2026-12-29T01:42+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-28T08:48+09:00"
     },
@@ -52,7 +104,7 @@
       "published": "2026-12-23",
       "deadline": "2026-12-30",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402830",
-      "seenAt": "2026-12-28T08:48+09:00",
+      "seenAt": "2026-12-29T01:42+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-28T08:48+09:00"
     },
@@ -65,9 +117,9 @@
       "published": "2026-12-23",
       "deadline": "2026-12-31",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402760",
-      "seenAt": "2026-12-28T08:48+09:00",
+      "seenAt": "2026-12-29T01:42+09:00",
       "stale": false,
-      "locationCheckedAt": "2026-12-27T09:41+09:00"
+      "locationCheckedAt": "2026-12-29T01:42+09:00"
     },
     {
       "id": "402764",
@@ -78,7 +130,7 @@
       "published": "2026-12-22",
       "deadline": "2026-12-30",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402764",
-      "seenAt": "2026-12-28T08:48+09:00",
+      "seenAt": "2026-12-29T01:42+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-28T08:48+09:00"
     },
@@ -91,7 +143,7 @@
       "published": "2026-12-22",
       "deadline": "2026-12-30",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402729",
-      "seenAt": "2026-12-28T08:48+09:00",
+      "seenAt": "2026-12-29T01:42+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-28T08:48+09:00"
     },
@@ -104,7 +156,7 @@
       "published": "2026-12-22",
       "deadline": "2026-12-29",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402728",
-      "seenAt": "2026-12-28T08:48+09:00",
+      "seenAt": "2026-12-29T01:42+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-28T08:48+09:00"
     },
@@ -117,72 +169,7 @@
       "published": "2026-12-22",
       "deadline": "2026-12-30",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402685",
-      "seenAt": "2026-12-28T08:48+09:00",
-      "stale": false,
-      "locationCheckedAt": "2026-12-28T08:48+09:00"
-    },
-    {
-      "id": "402654",
-      "title": "2026년 제2회 광명우체국 공무직 상시계약집배원 채용 공고",
-      "company": "과학기술정보통신부 우정사업본부 경인지방우정청 광명우체국",
-      "location": "경기도 광명시",
-      "locationSource": "notice",
-      "published": "2026-12-21",
-      "deadline": "2026-12-28",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402654",
-      "seenAt": "2026-12-28T08:48+09:00",
-      "stale": false,
-      "locationCheckedAt": "2026-12-27T09:41+09:00"
-    },
-    {
-      "id": "402592",
-      "title": "2026년 제16회 경기광주우체국 상시계약집배원(화토근무자) 채용 공고",
-      "company": "과학기술정보통신부 우정사업본부 경인지방우정청 경기광주우체국",
-      "location": "경기도 광주시",
-      "locationSource": "notice",
-      "published": "2026-12-21",
-      "deadline": "2027-01-08",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402592",
-      "seenAt": "2026-12-28T08:48+09:00",
-      "stale": false,
-      "locationCheckedAt": "2026-12-28T08:48+09:00"
-    },
-    {
-      "id": "402585",
-      "title": "2026년 제5회 안성우체국 주관 공무직 상시계약집배원 채용 공고",
-      "company": "과학기술정보통신부 우정사업본부 경인지방우정청 안성우체국",
-      "location": "경기도 안성시",
-      "locationSource": "notice",
-      "published": "2026-12-21",
-      "deadline": "2026-12-28",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402585",
-      "seenAt": "2026-12-28T08:48+09:00",
-      "stale": false,
-      "locationCheckedAt": "2026-12-28T08:48+09:00"
-    },
-    {
-      "id": "402582",
-      "title": "2026년 제6회 안성우체국 주관 상시계약집배원 채용 재공고(3차)",
-      "company": "과학기술정보통신부 우정사업본부 경인지방우정청 안성우체국 죽산우체국",
-      "location": "경기도 안성시",
-      "locationSource": "notice",
-      "published": "2026-12-21",
-      "deadline": "2026-12-28",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=402582",
-      "seenAt": "2026-12-28T08:48+09:00",
-      "stale": false,
-      "locationCheckedAt": "2026-12-28T08:48+09:00"
-    },
-    {
-      "id": "304709",
-      "title": "2026년 제2회 당진우체국 특수지집배원(기간제) 채용 계획 공고",
-      "company": "과학기술정보통신부 우정사업본부 충청지방우정청 당진우체국",
-      "location": "충청남도 당진시",
-      "locationSource": "notice",
-      "published": "2026-12-18",
-      "deadline": "2026-12-28",
-      "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=304709",
-      "seenAt": "2026-12-28T08:48+09:00",
+      "seenAt": "2026-12-29T01:42+09:00",
       "stale": false,
       "locationCheckedAt": "2026-12-28T08:48+09:00"
     }
