@@ -1,6 +1,17 @@
 {
   "source": "제대군인지원센터",
   "sourceUrl": "https://sinam.mpva.go.kr/mpva/contents.do?key=23",
-  "checkedAt": "2026-12-28T08:11+09:00",
-  "jobs": []
+  "checkedAt": "2026-12-28T12:12+09:00",
+  "jobs": [
+    {
+      "id": "428453",
+      "title": "[양주시] 복지종합가스(주) 배송사원 모집/~채용시까지(채용시 조기 마감 가능)",
+      "company": "복지종합가스(주)",
+      "location": "경기",
+      "salary": "월 250~270만원",
+      "updated": "2026-12-28",
+      "deadline": "2027-01-04",
+      "url": "https://vnet.go.kr/empn/EmpnInf002.do?idx=428453"
+    }
+  ]
 }
