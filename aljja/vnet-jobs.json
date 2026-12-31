@@ -1,7 +1,7 @@
 {
   "source": "제대군인지원센터",
   "sourceUrl": "https://sinam.mpva.go.kr/mpva/contents.do?key=23",
-  "checkedAt": "2026-12-31T16:10+09:00",
+  "checkedAt": "2027-01-01T00:40+09:00",
   "jobs": [
     {
       "id": "428788",
@@ -12,16 +12,6 @@
       "updated": "2026-12-30",
       "deadline": "2027-01-06",
       "url": "https://vnet.go.kr/empn/EmpnInf002.do?idx=428788"
-    },
-    {
-      "id": "428620",
-      "title": "[영덕우체국 농어촌소포배달원(공무직) 채용 공고]",
-      "company": "영덕우체국",
-      "location": "경북",
-      "salary": "",
-      "updated": "2026-12-29",
-      "deadline": "2026-12-31",
-      "url": "https://vnet.go.kr/empn/EmpnInf002.do?idx=428620"
     },
     {
       "id": "428619",
