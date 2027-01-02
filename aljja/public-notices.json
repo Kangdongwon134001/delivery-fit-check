@@ -1,8 +1,8 @@
 {
-  "checkedAt": "2027-01-02T05:50+09:00",
+  "checkedAt": "2027-01-02T10:57+09:00",
   "source": "인사혁신처 나라일터 채용정보",
-  "complete": false,
-  "lastCompleteAt": "2026-12-31T04:27+09:00",
+  "complete": true,
+  "lastCompleteAt": "2027-01-02T10:57+09:00",
   "jobs": [
     {
       "id": "403502",
@@ -13,9 +13,9 @@
       "published": "2026-12-30",
       "deadline": "2027-01-06",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403502",
-      "seenAt": "2027-01-02T05:50+09:00",
+      "seenAt": "2027-01-02T10:57+09:00",
       "stale": false,
-      "locationCheckedAt": "2027-01-01T07:38+09:00"
+      "locationCheckedAt": "2027-01-02T10:57+09:00"
     },
     {
       "id": "403480",
@@ -26,9 +26,9 @@
       "published": "2026-12-30",
       "deadline": "2027-01-08",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403480",
-      "seenAt": "2027-01-02T05:50+09:00",
+      "seenAt": "2027-01-02T10:57+09:00",
       "stale": false,
-      "locationCheckedAt": "2027-01-01T07:38+09:00"
+      "locationCheckedAt": "2027-01-02T10:57+09:00"
     },
     {
       "id": "403422",
@@ -39,7 +39,7 @@
       "published": "2026-12-30",
       "deadline": "2027-01-06",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403422",
-      "seenAt": "2027-01-02T05:50+09:00",
+      "seenAt": "2027-01-02T10:57+09:00",
       "stale": false,
       "locationCheckedAt": "2027-01-02T05:50+09:00"
     },
@@ -52,9 +52,9 @@
       "published": "2026-12-30",
       "deadline": "2027-01-08",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403354",
-      "seenAt": "2027-01-02T05:50+09:00",
+      "seenAt": "2027-01-02T10:57+09:00",
       "stale": false,
-      "locationCheckedAt": "2027-01-01T07:38+09:00"
+      "locationCheckedAt": "2027-01-02T10:57+09:00"
     },
     {
       "id": "403368",
@@ -65,9 +65,9 @@
       "published": "2026-12-29",
       "deadline": "2027-01-05",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403368",
-      "seenAt": "2027-01-02T05:50+09:00",
+      "seenAt": "2027-01-02T10:57+09:00",
       "stale": false,
-      "locationCheckedAt": "2027-01-01T07:38+09:00"
+      "locationCheckedAt": "2027-01-02T10:57+09:00"
     },
     {
       "id": "403362",
@@ -78,9 +78,9 @@
       "published": "2026-12-29",
       "deadline": "2027-01-05",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403362",
-      "seenAt": "2027-01-02T05:50+09:00",
+      "seenAt": "2027-01-02T10:57+09:00",
       "stale": false,
-      "locationCheckedAt": "2027-01-01T07:38+09:00"
+      "locationCheckedAt": "2027-01-02T10:57+09:00"
     },
     {
       "id": "403346",
@@ -91,9 +91,9 @@
       "published": "2026-12-29",
       "deadline": "2027-01-05",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403346",
-      "seenAt": "2027-01-02T05:50+09:00",
+      "seenAt": "2027-01-02T10:57+09:00",
       "stale": false,
-      "locationCheckedAt": "2027-01-01T07:38+09:00"
+      "locationCheckedAt": "2027-01-02T10:57+09:00"
     },
     {
       "id": "403334",
@@ -104,9 +104,9 @@
       "published": "2026-12-29",
       "deadline": "2027-01-05",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403334",
-      "seenAt": "2027-01-02T05:50+09:00",
+      "seenAt": "2027-01-02T10:57+09:00",
       "stale": false,
-      "locationCheckedAt": "2027-01-01T07:38+09:00"
+      "locationCheckedAt": "2027-01-02T10:57+09:00"
     },
     {
       "id": "403295",
@@ -117,9 +117,9 @@
       "published": "2026-12-29",
       "deadline": "2027-01-05",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403295",
-      "seenAt": "2027-01-02T05:50+09:00",
+      "seenAt": "2027-01-02T10:57+09:00",
       "stale": false,
-      "locationCheckedAt": "2027-01-01T07:38+09:00"
+      "locationCheckedAt": "2027-01-02T10:57+09:00"
     },
     {
       "id": "403251",
@@ -130,9 +130,9 @@
       "published": "2026-12-29",
       "deadline": "2027-01-05",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403251",
-      "seenAt": "2027-01-02T05:50+09:00",
+      "seenAt": "2027-01-02T10:57+09:00",
       "stale": false,
-      "locationCheckedAt": "2027-01-01T07:38+09:00"
+      "locationCheckedAt": "2027-01-02T10:57+09:00"
     },
     {
       "id": "403223",
@@ -143,9 +143,9 @@
       "published": "2026-12-28",
       "deadline": "2027-01-08",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403223",
-      "seenAt": "2027-01-02T05:50+09:00",
+      "seenAt": "2027-01-02T10:57+09:00",
       "stale": false,
-      "locationCheckedAt": "2027-01-01T07:38+09:00"
+      "locationCheckedAt": "2027-01-02T10:57+09:00"
     },
     {
       "id": "403210",
@@ -156,9 +156,9 @@
       "published": "2026-12-28",
       "deadline": "2027-01-04",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403210",
-      "seenAt": "2027-01-02T05:50+09:00",
+      "seenAt": "2027-01-02T10:57+09:00",
       "stale": false,
-      "locationCheckedAt": "2027-01-01T07:38+09:00"
+      "locationCheckedAt": "2027-01-02T10:57+09:00"
     },
     {
       "id": "403154",
@@ -169,9 +169,9 @@
       "published": "2026-12-28",
       "deadline": "2027-01-06",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403154",
-      "seenAt": "2027-01-02T05:50+09:00",
+      "seenAt": "2027-01-02T10:57+09:00",
       "stale": false,
-      "locationCheckedAt": "2027-01-01T07:38+09:00"
+      "locationCheckedAt": "2027-01-02T10:57+09:00"
     },
     {
       "id": "403104",
@@ -182,9 +182,9 @@
       "published": "2026-12-28",
       "deadline": "2027-01-05",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403104",
-      "seenAt": "2027-01-02T05:50+09:00",
+      "seenAt": "2027-01-02T10:57+09:00",
       "stale": false,
-      "locationCheckedAt": "2027-01-01T07:38+09:00"
+      "locationCheckedAt": "2027-01-02T10:57+09:00"
     },
     {
       "id": "403039",
@@ -195,9 +195,9 @@
       "published": "2026-12-28",
       "deadline": "2027-01-04",
       "url": "https://www.gojobs.go.kr/apmView.do?empmnsn=403039",
-      "seenAt": "2027-01-02T05:50+09:00",
+      "seenAt": "2027-01-02T10:57+09:00",
       "stale": false,
-      "locationCheckedAt": "2027-01-01T07:38+09:00"
+      "locationCheckedAt": "2027-01-02T10:57+09:00"
     }
   ]
 }
